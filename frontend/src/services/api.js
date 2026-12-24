@@ -1,6 +1,11 @@
 import { getCurrentIdToken } from './firebaseAuth.js';
 
-const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000').replace(/\/+$/, '');
+const RAW_API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || '').trim().replace(/\/+$/, '');
+const IS_LOCALHOST =
+  typeof window !== 'undefined' &&
+  (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
+
+const API_BASE_URL = RAW_API_BASE_URL || (IS_LOCALHOST ? 'http://localhost:5000' : '');
 
 export class ApiError extends Error {
   constructor(message, status, code = 'API_ERROR', details = undefined) {
@@ -10,6 +15,17 @@ export class ApiError extends Error {
     this.code = code;
     this.details = details;
   }
+}
+
+function getBaseUrl() {
+  if (!API_BASE_URL) {
+    throw new ApiError(
+      'Backend API URL (VITE_API_BASE_URL) is not configured for this deployed site. Deploy backend/ to Render, add VITE_API_BASE_URL in Vercel Environment Variables, set CORS_ORIGIN on Render, and redeploy Vercel.',
+      0,
+      'API_URL_NOT_CONFIGURED'
+    );
+  }
+  return API_BASE_URL;
 }
 
 async function buildAuthHeaders(extra = {}) {
@@ -43,12 +59,12 @@ async function parseResponse(response) {
 }
 
 export async function fetchHealth() {
-  const res = await fetch(`${API_BASE_URL}/api/health`);
+  const res = await fetch(`${getBaseUrl()}/api/health`);
   return parseResponse(res);
 }
 
 export async function fetchSamples() {
-  const res = await fetch(`${API_BASE_URL}/api/samples`);
+  const res = await fetch(`${getBaseUrl()}/api/samples`);
   return parseResponse(res);
 }
 
@@ -56,7 +72,7 @@ export async function extractDocumentText({ file }) {
   const formData = new FormData();
   formData.append('file', file);
 
-  const res = await fetch(`${API_BASE_URL}/api/analyze/extract`, {
+  const res = await fetch(`${getBaseUrl()}/api/analyze/extract`, {
     method: 'POST',
     body: formData,
   });
@@ -77,7 +93,7 @@ export async function analyzeUploadedFile({
   formData.append('includeHindi', String(includeHindi));
 
   const headers = await buildAuthHeaders();
-  const res = await fetch(`${API_BASE_URL}/api/analyze`, {
+  const res = await fetch(`${getBaseUrl()}/api/analyze`, {
     method: 'POST',
     headers,
     body: formData,
@@ -92,7 +108,7 @@ export async function analyzePastedText({
   includeHindi = false,
 }) {
   const headers = await buildAuthHeaders({ 'Content-Type': 'application/json' });
-  const res = await fetch(`${API_BASE_URL}/api/analyze`, {
+  const res = await fetch(`${getBaseUrl()}/api/analyze`, {
     method: 'POST',
     headers,
     body: JSON.stringify({
@@ -112,7 +128,7 @@ export async function analyzeSampleContract({
   includeHindi = false,
 }) {
   const headers = await buildAuthHeaders({ 'Content-Type': 'application/json' });
-  const res = await fetch(`${API_BASE_URL}/api/analyze`, {
+  const res = await fetch(`${getBaseUrl()}/api/analyze`, {
     method: 'POST',
     headers,
     body: JSON.stringify({
@@ -126,7 +142,7 @@ export async function analyzeSampleContract({
 }
 
 export async function translateAnalysisToHindi(analysis) {
-  const res = await fetch(`${API_BASE_URL}/api/analyze/hindi`, {
+  const res = await fetch(`${getBaseUrl()}/api/analyze/hindi`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
@@ -146,7 +162,7 @@ export async function translateAnalysisToHindi(analysis) {
 
 export async function fetchHistory(limit = 30) {
   const headers = await buildAuthHeaders();
-  const res = await fetch(`${API_BASE_URL}/api/history?limit=${encodeURIComponent(limit)}`, {
+  const res = await fetch(`${getBaseUrl()}/api/history?limit=${encodeURIComponent(limit)}`, {
     headers,
   });
   return parseResponse(res);
@@ -154,15 +170,15 @@ export async function fetchHistory(limit = 30) {
 
 export async function fetchHistoryItem(id) {
   const headers = await buildAuthHeaders();
-  const res = await fetch(`${API_BASE_URL}/api/history/${encodeURIComponent(id)}`, {
+  const res = await fetch(`${getBaseUrl()}/api/history/${encodeURIComponent(id)}`, {
     headers,
   });
   return parseResponse(res);
 }
 
 export async function saveHistoryItem(payload) {
-  const headers = await buildAuthHeaders({ 'Content-Type': 'application/json' },);
-  const res = await fetch(`${API_BASE_URL}/api/history`, {
+  const headers = await buildAuthHeaders({ 'Content-Type': 'application/json' });
+  const res = await fetch(`${getBaseUrl()}/api/history`, {
     method: 'POST',
     headers,
     body: JSON.stringify(payload),
@@ -172,7 +188,7 @@ export async function saveHistoryItem(payload) {
 
 export async function deleteHistoryItem(id) {
   const headers = await buildAuthHeaders();
-  const res = await fetch(`${API_BASE_URL}/api/history/${encodeURIComponent(id)}`, {
+  const res = await fetch(`${getBaseUrl()}/api/history/${encodeURIComponent(id)}`, {
     method: 'DELETE',
     headers,
   });

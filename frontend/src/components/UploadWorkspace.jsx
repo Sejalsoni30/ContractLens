@@ -202,6 +202,17 @@ export function UploadWorkspace({
         </span>
       </div>
 
+      {/* Firebase Auth Setup Notice (non-blocking) */}
+      {authState?.status === 'error' && authState?.error && (
+        <div className="flex items-start gap-2.5 rounded-xl border border-amber-200 bg-amber-50/80 px-4 py-2.5 text-xs text-amber-900 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-200">
+          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
+          <span>
+            <strong>Firebase Auth Notice:</strong> {authState.error} (You can still use{' '}
+            <strong>Analyze without saving</strong> once the backend API is connected.)
+          </span>
+        </div>
+      )}
+
       {/* OCR / Extraction Review Banner */}
       {extractionBanner && (
         <div className="flex items-start justify-between gap-3 rounded-xl border border-indigo-200 bg-indigo-50/80 px-4 py-3 text-xs text-indigo-950 dark:border-indigo-900/60 dark:bg-indigo-950/35 dark:text-indigo-100">

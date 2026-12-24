@@ -16,7 +16,7 @@ import {
   fetchHealth,
   fetchSamples,
 } from './services/api.js';
-import { ensureAnonymousUser, subscribeToAuthState } from './services/firebaseAuth.js';
+import { subscribeToAuthState } from './services/firebaseAuth.js';
 
 function getInitialTheme() {
   try {
@@ -57,7 +57,6 @@ export default function App() {
 
   useEffect(() => {
     const unsubscribe = subscribeToAuthState(setAuthState);
-    ensureAnonymousUser().catch(() => {});
     return () => unsubscribe();
   }, []);
 
@@ -65,17 +64,20 @@ export default function App() {
     let mounted = true;
     fetchHealth()
       .then((data) => {
-        if (mounted) setHealth(data);
+        if (!mounted) return;
+        setHealth(data);
+        return fetchSamples().then((sampleData) => {
+          if (mounted && Array.isArray(sampleData?.samples) && sampleData.samples.length > 0) {
+            setSamples(sampleData.samples);
+          }
+        });
       })
-      .catch(() => {});
-
-    fetchSamples()
-      .then((data) => {
-        if (mounted && Array.isArray(data?.samples) && data.samples.length > 0) {
-          setSamples(data.samples);
+      .catch((err) => {
+        if (!mounted) return;
+        if (err?.code === 'API_URL_NOT_CONFIGURED') {
+          setErrorMessage(err.message);
         }
-      })
-      .catch(() => {});
+      });
 
     return () => {
       mounted = false;

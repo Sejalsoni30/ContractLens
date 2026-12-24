@@ -45,9 +45,26 @@ export function HistoryView({ authState, onOpenRecord, onGoToAnalyze }) {
       return;
     }
 
+    if (authState?.status === 'error' && authState?.error) {
+      setErrorState({
+        code: 'AUTH_CONFIG_ERROR',
+        message: authState.error,
+      });
+      setLoading(false);
+      return;
+    }
+
     try {
       if (authState?.status !== 'signed_in') {
-        await ensureAnonymousUser();
+        const authRes = await ensureAnonymousUser();
+        if (authRes?.status === 'error') {
+          setErrorState({
+            code: 'AUTH_CONFIG_ERROR',
+            message: authRes.error,
+          });
+          setLoading(false);
+          return;
+        }
       }
       const data = await fetchHistory(40);
       setItems(data.items || []);
@@ -59,7 +76,7 @@ export function HistoryView({ authState, onOpenRecord, onGoToAnalyze }) {
     } finally {
       setLoading(false);
     }
-  }, [authState?.status]);
+  }, [authState?.status, authState?.error]);
 
   useEffect(() => {
     loadHistory();

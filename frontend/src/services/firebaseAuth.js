@@ -18,6 +18,18 @@ export function isFirebaseClientConfigured() {
 
 let cachedAuth = null;
 let pendingSignIn = null;
+let fatalAuthError = null;
+
+function formatFirebaseAuthError(err) {
+  const code = err?.code || '';
+  if (code === 'auth/admin-restricted-operation' || code === 'auth/operation-not-allowed') {
+    return 'Firebase Anonymous Authentication is disabled. Enable Anonymous sign-in in Firebase Console → Authentication → Sign-in method.';
+  }
+  if (code === 'auth/unauthorized-domain') {
+    return 'This deployment domain is not authorized in Firebase Console → Authentication → Settings → Authorized domains.';
+  }
+  return err?.message || 'Anonymous Firebase sign-in failed.';
+}
 
 function getFirebaseAuthInstance() {
   if (!isFirebaseClientConfigured()) return null;
@@ -31,16 +43,33 @@ function getFirebaseAuthInstance() {
 export async function ensureAnonymousUser() {
   const auth = getFirebaseAuthInstance();
   if (!auth) {
-    return { status: 'unconfigured', user: null };
+    return { status: 'unconfigured', user: null, error: null };
   }
 
   if (auth.currentUser) {
-    return { status: 'signed_in', user: auth.currentUser };
+    return { status: 'signed_in', user: auth.currentUser, error: null };
+  }
+
+  if (fatalAuthError) {
+    return { status: 'error', user: null, error: fatalAuthError };
   }
 
   if (!pendingSignIn) {
     pendingSignIn = signInAnonymously(auth)
-      .then((cred) => ({ status: 'signed_in', user: cred.user }))
+      .then((cred) => ({ status: 'signed_in', user: cred.user, error: null }))
+      .catch((err) => {
+        const formatted = formatFirebaseAuthError(err);
+        const code = err?.code || '';
+        if (
+          code === 'auth/admin-restricted-operation' ||
+          code === 'auth/operation-not-allowed' ||
+          code === 'auth/unauthorized-domain' ||
+          code === 'auth/invalid-api-key'
+        ) {
+          fatalAuthError = formatted;
+        }
+        return { status: 'error', user: null, error: formatted };
+      })
       .finally(() => {
         pendingSignIn = null;
       });
@@ -51,11 +80,12 @@ export async function ensureAnonymousUser() {
 
 export async function getCurrentIdToken(forceRefresh = false) {
   const auth = getFirebaseAuthInstance();
-  if (!auth) return null;
+  if (!auth || fatalAuthError) return null;
 
   try {
     if (!auth.currentUser) {
-      await ensureAnonymousUser();
+      const res = await ensureAnonymousUser();
+      if (res.status !== 'signed_in') return null;
     }
     if (!auth.currentUser) return null;
     return await auth.currentUser.getIdToken(forceRefresh);
@@ -77,14 +107,13 @@ export function subscribeToAuthState(callback) {
     auth,
     (user) => {
       if (user) {
+        fatalAuthError = null;
         callback({ status: 'signed_in', uid: user.uid, error: null });
       } else {
-        ensureAnonymousUser().catch((err) => {
-          callback({
-            status: 'error',
-            uid: null,
-            error: err?.message || 'Anonymous Firebase sign-in failed.',
-          });
+        ensureAnonymousUser().then((res) => {
+          if (res.status === 'error') {
+            callback({ status: 'error', uid: null, error: res.error });
+          }
         });
       }
     },
@@ -92,7 +121,7 @@ export function subscribeToAuthState(callback) {
       callback({
         status: 'error',
         uid: null,
-        error: err?.message || 'Firebase Auth listener error.',
+        error: formatFirebaseAuthError(err),
       });
     }
   );
