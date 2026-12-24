@@ -116,11 +116,18 @@ function mapGeminiUpstreamError(err) {
       'GEMINI_MODEL_NOT_FOUND'
     );
   }
-  if (status === 503 || lower.includes('overloaded') || lower.includes('unavailable')) {
+  if (
+    status === 503 ||
+    lower.includes('overloaded') ||
+    lower.includes('high demand') ||
+    lower.includes('temporarily unavailable') ||
+    lower.includes('service unavailable')
+  ) {
     return new AppError(
-      'Google Gemini API is temporarily overloaded or unavailable. Please retry in a few seconds.',
+      'Google Gemini API is temporarily overloaded across active models. Please retry in a few seconds.',
       503,
-      'GEMINI_UNAVAILABLE'
+      'GEMINI_UNAVAILABLE',
+      errMsg
     );
   }
   return null;
@@ -239,15 +246,21 @@ export function normalizeGeminiPayload(raw) {
 
 const STATIC_MODEL_FALLBACKS = [
   'gemini-flash-latest',
+  'gemini-flash-lite-latest',
   'gemini-3.8-flash',
-  'gemini-3-flash-preview',
   'gemini-3.5-flash-lite',
   'gemini-2.5-flash',
+  'gemini-2.5-flash-lite',
   'gemini-2.0-flash',
 ];
 
 let cachedWorkingModel = null;
 let cachedConfiguredModel = null;
+
+function sleep(ms) {
+  if (!ms || ms <= 0) return Promise.resolve();
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
 
 function isModelNotFoundError(err) {
   const status = err?.status || err?.statusCode;
@@ -258,6 +271,20 @@ function isModelNotFoundError(err) {
     lower.includes('not found for api version') ||
     lower.includes('model_not_found') ||
     lower.includes('no longer available')
+  );
+}
+
+function isTransientOverloadError(err) {
+  const status = err?.status || err?.statusCode;
+  const lower = String(err?.message || '').toLowerCase();
+  return (
+    status === 503 ||
+    status === 429 ||
+    lower.includes('overloaded') ||
+    lower.includes('high demand') ||
+    lower.includes('temporarily unavailable') ||
+    lower.includes('service unavailable') ||
+    lower.includes('resource_exhausted')
   );
 }
 
@@ -290,7 +317,12 @@ async function discoverCandidateModels(ai) {
   };
 }
 
-export async function generateWithModelFallback(ai, requestParams, preferredModel = config.geminiModel) {
+export async function generateWithModelFallback(
+  ai,
+  requestParams,
+  preferredModel = config.geminiModel,
+  { retryDelayMs = 600 } = {}
+) {
   if (cachedConfiguredModel !== preferredModel) {
     cachedConfiguredModel = preferredModel;
     cachedWorkingModel = null;
@@ -306,13 +338,35 @@ export async function generateWithModelFallback(ai, requestParams, preferredMode
     cachedWorkingModel = primaryModel;
     return { response, usedModel: primaryModel };
   } catch (firstErr) {
-    if (!isModelNotFoundError(firstErr)) {
+    const notFound = isModelNotFoundError(firstErr);
+    const overloaded = isTransientOverloadError(firstErr);
+
+    if (!notFound && !overloaded) {
       throw firstErr;
     }
 
     console.warn(
-      `[ContractLens Gemini] Model "${primaryModel}" returned 404/not-found. Trying active fallback models...`
+      `[ContractLens Gemini] Model "${primaryModel}" failed (${firstErr?.status || 'transient'}: ${
+        firstErr?.message || 'error'
+      }). Retrying / falling back to active Flash models...`
     );
+
+    // If transient 503/429 overload, wait briefly and retry primary once before switching models
+    if (overloaded) {
+      await sleep(retryDelayMs);
+      try {
+        const retryRes = await ai.models.generateContent({
+          ...requestParams,
+          model: primaryModel,
+        });
+        cachedWorkingModel = primaryModel;
+        return { response: retryRes, usedModel: primaryModel };
+      } catch (retryErr) {
+        if (!isModelNotFoundError(retryErr) && !isTransientOverloadError(retryErr)) {
+          throw retryErr;
+        }
+      }
+    }
 
     const { discovered, orderedCandidates } = await discoverCandidateModels(ai);
     const candidates = orderedCandidates.filter((m) => m !== primaryModel).slice(0, 8);
@@ -325,14 +379,18 @@ export async function generateWithModelFallback(ai, requestParams, preferredMode
           model: candidate,
         });
         cachedWorkingModel = candidate;
-        console.log(`[ContractLens Gemini] Automatically resolved working model "${candidate}".`);
+        console.log(`[ContractLens Gemini] Switched to working model "${candidate}".`);
         return { response, usedModel: candidate };
       } catch (candidateErr) {
-        if (!isModelNotFoundError(candidateErr)) {
+        if (!isModelNotFoundError(candidateErr) && !isTransientOverloadError(candidateErr)) {
           throw candidateErr;
         }
         lastErr = candidateErr;
       }
+    }
+
+    if (isTransientOverloadError(lastErr) && !isModelNotFoundError(lastErr)) {
+      throw lastErr;
     }
 
     const availableHint =

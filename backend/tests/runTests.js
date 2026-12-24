@@ -360,9 +360,53 @@ async function runTests() {
       },
     };
 
-    const res = await generateWithModelFallback(mockAi, { contents: 'hello' }, 'gemini-2.5-flash');
+    const res = await generateWithModelFallback(
+      mockAi,
+      { contents: 'hello' },
+      'gemini-2.5-flash',
+      { retryDelayMs: 0 }
+    );
     assert.equal(res.usedModel, 'gemini-3.8-flash');
     assert.equal(res.response.text, '{"ok":true}');
+  });
+
+  // 4d. Gemini model fallback retries & switches models on 503 overload
+  await check('Gemini model fallback retries and falls back on 503 overloaded errors', async () => {
+    let primaryAttempts = 0;
+    const mockAi = {
+      models: {
+        async list() {
+          return (async function* () {
+            yield { name: 'models/gemini-flash-latest', supportedActions: ['generateContent'] };
+            yield { name: 'models/gemini-2.5-flash-lite', supportedActions: ['generateContent'] };
+          })();
+        },
+        async generateContent({ model }) {
+          if (model === 'gemini-flash-latest') {
+            primaryAttempts += 1;
+            const err = new Error('The model is overloaded. Please try again later.');
+            err.status = 503;
+            throw err;
+          }
+          if (model === 'gemini-2.5-flash-lite') {
+            return { text: '{"ok":"fallback-503"}' };
+          }
+          const err = new Error('overloaded');
+          err.status = 503;
+          throw err;
+        },
+      },
+    };
+
+    const res = await generateWithModelFallback(
+      mockAi,
+      { contents: 'hello' },
+      'gemini-flash-latest',
+      { retryDelayMs: 0 }
+    );
+    assert.equal(primaryAttempts, 2, 'Should retry primary model once before falling back');
+    assert.equal(res.usedModel, 'gemini-2.5-flash-lite');
+    assert.equal(res.response.text, '{"ok":"fallback-503"}');
   });
 
   // 5. Schema validation negative case
