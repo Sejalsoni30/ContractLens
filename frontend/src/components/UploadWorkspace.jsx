@@ -8,12 +8,13 @@ import {
   Loader2,
   Lock,
   ScanText,
-  ShieldAlert,
   UploadCloud,
   X,
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { extractDocumentText } from '../services/api.js';
+import { LandingFeatureShowcase } from './LandingFeatureShowcase.jsx';
+import { LandingHero } from './LandingHero.jsx';
 import { SampleContractsStrip } from './SampleContractsStrip.jsx';
 
 const SUPPORTED_EXTS = new Set(['pdf', 'txt', 'png', 'jpg', 'jpeg', 'webp']);
@@ -30,6 +31,7 @@ export function UploadWorkspace({
   onAnalyzeFile,
   onAnalyzeText,
   onAnalyzeSample,
+  onOpenOfferCompare,
 }) {
   const [title, setTitle] = useState('');
   const [contractText, setContractText] = useState('');
@@ -54,6 +56,17 @@ export function UploadWorkspace({
   const [extractionBanner, setExtractionBanner] = useState(null);
 
   const fileInputRef = useRef(null);
+  const analyzerRef = useRef(null);
+
+  const scrollToAnalyzer = () => {
+    analyzerRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+
+  useEffect(() => {
+    if (errorMessage || localError || extractionBanner) {
+      scrollToAnalyzer();
+    }
+  }, [errorMessage, localError, extractionBanner]);
 
   const maxFileSizeMb = health?.limits?.maxFileSizeMb || 5;
   const maxContractChars = health?.limits?.maxContractChars || 120000;
@@ -187,21 +200,36 @@ export function UploadWorkspace({
   const combinedError = localError || errorMessage;
 
   return (
-    <div className="mx-auto max-w-5xl space-y-8 px-4 py-8 sm:px-6 sm:py-10">
-      {/* Hero header */}
-      <div className="space-y-3 text-center">
-        <div className="inline-flex items-center gap-2 rounded-full border border-zinc-200 bg-white px-3 py-1 text-xs font-medium text-zinc-700 shadow-2xs dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300">
-          <ShieldAlert className="h-3.5 w-3.5 text-indigo-500" />
-          Plain-English &amp; Hindi Clause Intelligence for Students, Freelancers &amp; Tenants
+    <div>
+      {/* Hackathon-grade Landing Hero + Interactive Clause Preview */}
+      <LandingHero
+        onJumpToAnalyzer={scrollToAnalyzer}
+        onRunQuickDemo={(sampleId) =>
+          onAnalyzeSample({ sampleId, analyzeWithoutSaving, includeHindi })
+        }
+        onOpenOfferCompare={onOpenOfferCompare}
+        isBusy={isAnalyzing || isExtracting}
+      />
+
+      {/* Live Contract Analyzer Workspace */}
+      <div
+        id="analyzer-workspace"
+        ref={analyzerRef}
+        className="mx-auto max-w-5xl scroll-mt-16 space-y-6 px-4 py-10 sm:px-6 sm:py-12"
+      >
+        <div className="flex flex-wrap items-end justify-between gap-2">
+          <div>
+            <span className="text-xs font-semibold tracking-wider text-indigo-600 uppercase dark:text-indigo-400">
+              Live Contract Workspace
+            </span>
+            <h2 className="mt-1 text-2xl font-bold tracking-tight text-zinc-900 dark:text-zinc-50">
+              Upload, scan, or paste your agreement
+            </h2>
+          </div>
+          <p className="text-xs text-zinc-500 dark:text-zinc-400">
+            Supports text PDFs, scanned PDFs/photos (OCR), or raw text
+          </p>
         </div>
-        <h1 className="text-3xl font-bold tracking-tight text-zinc-900 sm:text-4xl dark:text-zinc-50">
-          Spot hidden contract traps before you sign.
-        </h1>
-        <p className="mx-auto max-w-2xl text-sm leading-relaxed text-zinc-600 sm:text-base dark:text-zinc-400">
-          Upload a PDF, TXT, or photo/scan—or paste contract text. ContractLens detects risky
-          clauses with verified verbatim citations, weighted risk scoring, and safer counter-clauses.
-        </p>
-      </div>
 
       {/* Privacy & PII Masking Notice */}
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-200/80 bg-emerald-50/70 px-4 py-2.5 text-xs text-emerald-900 dark:border-emerald-900/50 dark:bg-emerald-950/25 dark:text-emerald-200">
@@ -476,6 +504,17 @@ export function UploadWorkspace({
         onSelectSample={(id) =>
           onAnalyzeSample({ sampleId: id, analyzeWithoutSaving, includeHindi })
         }
+      />
+      </div>
+
+      {/* Pipeline, Personas, Capabilities Bento & Final CTA */}
+      <LandingFeatureShowcase
+        onSelectPersonaDemo={(sampleId) =>
+          onAnalyzeSample({ sampleId, analyzeWithoutSaving, includeHindi })
+        }
+        onJumpToAnalyzer={scrollToAnalyzer}
+        onOpenOfferCompare={onOpenOfferCompare}
+        isBusy={isAnalyzing || isExtracting}
       />
     </div>
   );

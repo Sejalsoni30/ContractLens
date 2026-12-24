@@ -196,6 +196,7 @@ export default function App() {
                 onAnalyzeFile={handleAnalyzeFile}
                 onAnalyzeText={handleAnalyzeText}
                 onAnalyzeSample={handleAnalyzeSample}
+                onOpenOfferCompare={() => setActiveView('compare-offers')}
               />
             )}
           </>
