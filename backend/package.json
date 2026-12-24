@@ -1,0 +1,29 @@
+{
+  "name": "contractlens-backend",
+  "version": "1.0.0",
+  "description": "Express REST API for ContractLens AI-powered contract risk and clause intelligence",
+  "type": "module",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "test": "node tests/runTests.js"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "dependencies": {
+    "@google/genai": "^1.0.0",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "firebase-admin": "^13.2.0",
+    "helmet": "^8.0.0",
+    "multer": "^2.5.0",
+    "pdfjs-dist": "^4.10.38",
+    "zod": "^3.24.2"
+  },
+  "devDependencies": {
+    "pdf-lib": "^1.17.1"
+  }
+}

@@ -1,0 +1,47 @@
+export const SAMPLE_CONTRACTS = [
+  {
+    id: 'fresher-swe-offer',
+    title: 'Fresher Software Engineer Offer Letter',
+    shortTitle: 'Fresher SWE Offer',
+    category: 'Employment / Offer Letter',
+    jurisdictionHint: 'India (Bengaluru)',
+    summaryTag: '2-Yr Service Bond • Non-Compete • Unpaid Overtime',
+    isFictionalDemo: true,
+    fictionalLabel: 'Fictional Sample Contract — For Illustration Only',
+    riskHighlightsPreview: [
+      '2-Year Service Bond (₹2,50,000)',
+      '18-Month Pan-India Non-Compete',
+      'Personal Weekend IP Capture',
+    ],
+  },
+  {
+    id: 'freelance-web-dev',
+    title: 'Freelance Web Development Agreement',
+    shortTitle: 'Freelance Web Dev',
+    category: 'Freelance / Independent Contractor',
+    jurisdictionHint: 'Global / Remote',
+    summaryTag: 'Uncapped Revisions • Broad IP Transfer • Net-60 Trap',
+    isFictionalDemo: true,
+    fictionalLabel: 'Fictional Sample Contract — For Illustration Only',
+    riskHighlightsPreview: [
+      'Unlimited Revisions Clause',
+      'Background IP Assignment',
+      'Zero Kill Fee on Cancellation',
+    ],
+  },
+  {
+    id: 'residential-rental',
+    title: 'Residential Rental Agreement',
+    shortTitle: 'Residential Lease',
+    category: 'Residential Lease / Leave & License',
+    jurisdictionHint: 'India (Pune / Urban Residential)',
+    summaryTag: '10% Escalation • 6-Month Deposit Trap • Unilateral Lock-In',
+    isFictionalDemo: true,
+    fictionalLabel: 'Fictional Sample Contract — For Illustration Only',
+    riskHighlightsPreview: [
+      '10% Annual Escalation + Auto-Renewal',
+      '6-Month Deposit Deduction Trap',
+      'Unannounced Landlord Entry',
+    ],
+  },
+];
