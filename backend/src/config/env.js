@@ -47,7 +47,7 @@ export const config = {
   maxFileSizeBytes: Math.round(maxFileSizeMb * 1024 * 1024),
   maxContractChars: parsePositiveInt(process.env.MAX_CONTRACT_CHARS, 120000),
   geminiApiKey: (process.env.GEMINI_API_KEY || '').trim(),
-  geminiModel: (process.env.GEMINI_MODEL || 'gemini-2.5-flash').trim(),
+  geminiModel: (process.env.GEMINI_MODEL || 'gemini-flash-latest').trim(),
   firebase: {
     projectId: (process.env.FIREBASE_PROJECT_ID || '').trim(),
     clientEmail: (process.env.FIREBASE_CLIENT_EMAIL || '').trim(),

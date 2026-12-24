@@ -111,7 +111,7 @@ function mapGeminiUpstreamError(err) {
   }
   if (status === 404 || lower.includes('is not found for api version') || lower.includes('model_not_found')) {
     return new AppError(
-      `Configured GEMINI_MODEL ("${config.geminiModel}") was not found by the Gemini API. Update GEMINI_MODEL to gemini-2.5-flash.`,
+      `Configured GEMINI_MODEL ("${config.geminiModel}") was not found by the Gemini API. Set GEMINI_MODEL=gemini-flash-latest (or an active Gemini Flash model) in Render / backend/.env.`,
       502,
       'GEMINI_MODEL_NOT_FOUND'
     );
@@ -237,6 +237,117 @@ export function normalizeGeminiPayload(raw) {
   };
 }
 
+const STATIC_MODEL_FALLBACKS = [
+  'gemini-flash-latest',
+  'gemini-3.8-flash',
+  'gemini-3-flash-preview',
+  'gemini-3.5-flash-lite',
+  'gemini-2.5-flash',
+  'gemini-2.0-flash',
+];
+
+let cachedWorkingModel = null;
+let cachedConfiguredModel = null;
+
+function isModelNotFoundError(err) {
+  const status = err?.status || err?.statusCode;
+  const lower = String(err?.message || '').toLowerCase();
+  return (
+    status === 404 ||
+    lower.includes('is not found') ||
+    lower.includes('not found for api version') ||
+    lower.includes('model_not_found') ||
+    lower.includes('no longer available')
+  );
+}
+
+async function discoverCandidateModels(ai) {
+  const discovered = [];
+  try {
+    const pager = await ai.models.list({ config: { pageSize: 50 } });
+    for await (const model of pager) {
+      const rawName = String(model?.name || '');
+      const shortName = rawName.replace(/^models\//i, '').trim();
+      if (!shortName || !shortName.toLowerCase().includes('gemini')) continue;
+      if (/embedding|imagen|veo|tts|audio|live|robotics|computer-use/i.test(shortName)) continue;
+
+      const actions = Array.isArray(model?.supportedActions) ? model.supportedActions : null;
+      if (actions && !actions.some((a) => String(a).toLowerCase().includes('generatecontent'))) {
+        continue;
+      }
+      discovered.push(shortName);
+    }
+  } catch (listErr) {
+    console.warn('[ContractLens Gemini] models.list() fallback skipped:', listErr?.message || listErr);
+  }
+
+  const flashDiscovered = discovered.filter((m) => m.toLowerCase().includes('flash'));
+  const otherDiscovered = discovered.filter((m) => !m.toLowerCase().includes('flash'));
+
+  return {
+    discovered,
+    orderedCandidates: [...new Set([...flashDiscovered, ...STATIC_MODEL_FALLBACKS, ...otherDiscovered])],
+  };
+}
+
+export async function generateWithModelFallback(ai, requestParams, preferredModel = config.geminiModel) {
+  if (cachedConfiguredModel !== preferredModel) {
+    cachedConfiguredModel = preferredModel;
+    cachedWorkingModel = null;
+  }
+
+  const primaryModel = cachedWorkingModel || preferredModel || 'gemini-flash-latest';
+
+  try {
+    const response = await ai.models.generateContent({
+      ...requestParams,
+      model: primaryModel,
+    });
+    cachedWorkingModel = primaryModel;
+    return { response, usedModel: primaryModel };
+  } catch (firstErr) {
+    if (!isModelNotFoundError(firstErr)) {
+      throw firstErr;
+    }
+
+    console.warn(
+      `[ContractLens Gemini] Model "${primaryModel}" returned 404/not-found. Trying active fallback models...`
+    );
+
+    const { discovered, orderedCandidates } = await discoverCandidateModels(ai);
+    const candidates = orderedCandidates.filter((m) => m !== primaryModel).slice(0, 8);
+
+    let lastErr = firstErr;
+    for (const candidate of candidates) {
+      try {
+        const response = await ai.models.generateContent({
+          ...requestParams,
+          model: candidate,
+        });
+        cachedWorkingModel = candidate;
+        console.log(`[ContractLens Gemini] Automatically resolved working model "${candidate}".`);
+        return { response, usedModel: candidate };
+      } catch (candidateErr) {
+        if (!isModelNotFoundError(candidateErr)) {
+          throw candidateErr;
+        }
+        lastErr = candidateErr;
+      }
+    }
+
+    const availableHint =
+      discovered.length > 0
+        ? ` Available models on your key: ${discovered.slice(0, 6).join(', ')}.`
+        : '';
+    throw new AppError(
+      `Configured GEMINI_MODEL ("${preferredModel}") and fallback models were not found by the Gemini API.${availableHint}`,
+      502,
+      'GEMINI_MODEL_NOT_FOUND',
+      lastErr?.message
+    );
+  }
+}
+
 export async function translateAnalysisToHindi(analysis) {
   if (!config.geminiApiKey) {
     throw new AppError(
@@ -258,8 +369,7 @@ export async function translateAnalysisToHindi(analysis) {
   };
 
   try {
-    const response = await ai.models.generateContent({
-      model: config.geminiModel,
+    const { response } = await generateWithModelFallback(ai, {
       contents: `Translate these plain-English contract explanations into clear everyday Hindi (Devanagari). Keep original quotes unchanged (they are not included here).\n\n${JSON.stringify(payload, null, 2)}`,
       config: {
         systemInstruction: HINDI_SYSTEM_INSTRUCTION,
@@ -272,6 +382,7 @@ export async function translateAnalysisToHindi(analysis) {
     const parsed = extractJsonPayload(response.text);
     return hindiExplanationsSchema.parse(parsed);
   } catch (err) {
+    if (err instanceof AppError) throw err;
     const upstream = mapGeminiUpstreamError(err);
     if (upstream) throw upstream;
     throw new AppError(
@@ -294,12 +405,12 @@ export async function analyzeContractWithGemini(contractText, { includeHindi = f
 
   const ai = new GoogleGenAI({ apiKey: config.geminiApiKey });
   const startedAt = Date.now();
+  let resolvedModel = config.geminiModel;
 
   const runPrompt = async (repairHint = '') => {
     const userPrompt = buildUntrustedContractPrompt(contractText, repairHint);
 
-    const response = await ai.models.generateContent({
-      model: config.geminiModel,
+    const { response, usedModel } = await generateWithModelFallback(ai, {
       contents: userPrompt,
       config: {
         systemInstruction: SYSTEM_INSTRUCTION,
@@ -309,6 +420,7 @@ export async function analyzeContractWithGemini(contractText, { includeHindi = f
       },
     });
 
+    resolvedModel = usedModel;
     const rawText = response.text;
     const parsed = normalizeGeminiPayload(extractJsonPayload(rawText));
     return analysisResponseSchema.parse(parsed);
@@ -318,6 +430,7 @@ export async function analyzeContractWithGemini(contractText, { includeHindi = f
   try {
     validatedAnalysis = await runPrompt();
   } catch (firstErr) {
+    if (firstErr instanceof AppError) throw firstErr;
     console.error('[ContractLens Gemini First Attempt Error]', firstErr?.status || '', firstErr?.message || firstErr);
     const upstream = mapGeminiUpstreamError(firstErr);
     if (upstream) throw upstream;
@@ -327,6 +440,7 @@ export async function analyzeContractWithGemini(contractText, { includeHindi = f
         'Ensure executive_summary has EXACTLY 4 items, exit_terms has all 4 keys, risk_verdict is one of the 3 allowed strings, and all required fields are present.'
       );
     } catch (secondErr) {
+      if (secondErr instanceof AppError) throw secondErr;
       console.error('[ContractLens Gemini Retry Error]', secondErr?.status || '', secondErr?.message || secondErr);
       const retryUpstream = mapGeminiUpstreamError(secondErr);
       if (retryUpstream) throw retryUpstream;
@@ -366,7 +480,7 @@ export async function analyzeContractWithGemini(contractText, { includeHindi = f
   return {
     analysis: finalAnalysis,
     meta: {
-      model: config.geminiModel,
+      model: resolvedModel,
       responseTimeMs,
       ...verificationStats,
       characterCount: contractText.length,

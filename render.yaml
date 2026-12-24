@@ -13,7 +13,7 @@ services:
       - key: PORT
         value: 5000
       - key: GEMINI_MODEL
-        value: gemini-2.5-flash
+        value: gemini-flash-latest
       - key: MAX_FILE_SIZE_MB
         value: 5
       - key: MAX_CONTRACT_CHARS

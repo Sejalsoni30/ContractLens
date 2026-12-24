@@ -10,7 +10,7 @@
 [![Tailwind CSS v4](https://img.shields.io/badge/Tailwind_CSS-v4-06B6D4?style=flat-square&logo=tailwindcss&logoColor=white)](https://tailwindcss.com/)
 [![Node.js 20+](https://img.shields.io/badge/Node.js-20+-339933?style=flat-square&logo=nodedotjs&logoColor=white)](https://nodejs.org/)
 [![Express 4](https://img.shields.io/badge/Express-4-18181B?style=flat-square&logo=express&logoColor=white)](https://expressjs.com/)
-[![Gemini 2.5 Flash](https://img.shields.io/badge/Google_Gemini-2.5_Flash-4285F4?style=flat-square&logo=googlegemini&logoColor=white)](https://ai.google.dev/)
+[![Google Gemini](https://img.shields.io/badge/Google_Gemini-Flash_Latest-4285F4?style=flat-square&logo=googlegemini&logoColor=white)](https://ai.google.dev/)
 [![Firebase Firestore](https://img.shields.io/badge/Firebase-Firestore-FFCA28?style=flat-square&logo=firebase&logoColor=18181B)](https://firebase.google.com/)
 
 [Live Demo (`YOUR_VERCEL_URL`)](https://YOUR_VERCEL_URL) · [Backend API (`YOUR_RENDER_URL`)](https://YOUR_RENDER_URL) · [Report Bug](https://github.com/Sejalsoni30/ContractLens/issues/new) · [Request Feature](https://github.com/Sejalsoni30/ContractLens/issues/new)
@@ -46,7 +46,7 @@ Students, fresh graduates, freelancers, and tenants frequently sign dense offer 
   3. **Residential Rental Agreement** — 10% automatic annual rent escalation, 6-month security deposit deduction traps, unannounced landlord entry.
 
 ### 🧠 AI Risk Intelligence & Grounding
-- **Schema-Enforced Gemini Output + Untrusted Framing:** Uses `@google/genai` with `responseSchema` (`GEMINI_MODEL=gemini-2.5-flash`), Zod validation, and nonce-tagged `<UNTRUSTED_CONTRACT_DOCUMENT>` prompt isolation.
+- **Schema-Enforced Gemini Output + Untrusted Framing:** Uses `@google/genai` with `responseSchema` (`GEMINI_MODEL=gemini-flash-latest` with automatic Flash model fallback), Zod validation, and nonce-tagged `<UNTRUSTED_CONTRACT_DOCUMENT>` prompt isolation.
 - **Deterministic Risk Score Breakdown:** [`riskScorer.js`](backend/src/services/riskScorer.js) computes scores in code from documented severity weights (`High: 18`, `Medium: 10`, `Low: 4`) × clause category multipliers (`1.0x–1.4x`), plus a transparent UI breakdown table.
 - **Exact Verbatim Verification & Legal Nuance:** Tolerates spaces/line breaks, removes unverified quotes (marking the claim `"Unverified"`), never claims a clause is definitely legal/illegal, and explains India Section 27 Contract Act vs. service-bond enforceability nuances while recommending a lawyer.
 - **Plain-English & हिंदी (Hindi) Explanations:** View summaries and clause explanations in English, Devanagari Hindi, or bilingual mode while keeping all original contract quotes unchanged.
@@ -137,7 +137,7 @@ flowchart LR
 | --- | --- |
 | **Frontend** | React 19, Vite 6, Tailwind CSS v4, Framer Motion, Lucide React, Firebase Web SDK (Anonymous Auth), Inter Typography |
 | **Backend** | Node.js 20+, Express 4, Helmet, CORS, Multer v2, `pdfjs-dist`, `tesseract.js`, `@napi-rs/canvas`, Zod |
-| **AI & Grounding** | Google Gemini 2.5 Flash (`@google/genai`) + PII Masker + Substring Quote Verifier + Weighted Risk Scorer |
+| **AI & Grounding** | Google Gemini Flash (`@google/genai`) + PII Masker + Substring Quote Verifier + Weighted Risk Scorer |
 | **Persistence & Auth** | Firebase Admin SDK (`firebase-admin`) Auth + Cloud Firestore |
 | **Hosting** | Vercel (Frontend) · Render (Backend API) |
 
@@ -211,7 +211,7 @@ See [`.env.example`](.env.example), [`backend/.env.example`](backend/.env.exampl
 | `MAX_FILE_SIZE_MB` | Backend | No | `5` | Maximum `.pdf`/`.txt` upload size in MB |
 | `MAX_CONTRACT_CHARS` | Backend | No | `120000` | Maximum characters accepted for analysis |
 | `GEMINI_API_KEY` | Backend | **Yes** | — | Google Gemini API key (server-side only) |
-| `GEMINI_MODEL` | Backend | No | `gemini-2.5-flash` | Gemini model identifier |
+| `GEMINI_MODEL` | Backend | No | `gemini-flash-latest` | Gemini model identifier (auto-falls back via `models.list()`) |
 | `FIREBASE_PROJECT_ID` | Backend | Optional | — | Firebase project ID for Admin SDK |
 | `FIREBASE_CLIENT_EMAIL` | Backend | Optional | — | Firebase service account email |
 | `FIREBASE_PRIVATE_KEY` | Backend | Optional | — | Service account PEM private key (`\n`-escaped) |
@@ -292,7 +292,7 @@ Saved documents store only extracted/pasted text and structured analysis JSON �
    - `NODE_ENV=production`
    - `PORT=5000` *(or Render's default)*
    - `GEMINI_API_KEY=<your-gemini-key>`
-   - `GEMINI_MODEL=gemini-2.5-flash`
+   - `GEMINI_MODEL=gemini-flash-latest`
    - `CORS_ORIGIN=https://YOUR_VERCEL_URL`
    - `MAX_FILE_SIZE_MB=5`
    - `FIREBASE_PROJECT_ID`, `FIREBASE_CLIENT_EMAIL`, `FIREBASE_PRIVATE_KEY` *(optional)*

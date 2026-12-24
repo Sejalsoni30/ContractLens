@@ -13,7 +13,11 @@ import { createAnalyzeRouter } from '../src/routes/analyzeRoutes.js';
 import { createHistoryRouter } from '../src/routes/historyRoutes.js';
 import { verifyAndBuildCitations } from '../src/services/citationVerifier.js';
 import { createFirestoreService } from '../src/services/firestoreService.js';
-import { buildUntrustedContractPrompt, normalizeGeminiPayload } from '../src/services/geminiService.js';
+import {
+  buildUntrustedContractPrompt,
+  generateWithModelFallback,
+  normalizeGeminiPayload,
+} from '../src/services/geminiService.js';
 import { maskSensitivePii } from '../src/services/piiMasker.js';
 import { calculateWeightedRiskScore } from '../src/services/riskScorer.js';
 import { analysisResponseSchema } from '../src/validators/analysisSchema.js';
@@ -328,6 +332,37 @@ async function runTests() {
     assert.equal(parsed.key_facts[0].source_quote, '');
     assert.equal(parsed.exit_terms.notice_period.buyout_note, '');
     assert.deepEqual(parsed.citations, ['Valid quote']);
+  });
+
+  // 4c. Gemini model fallback automatically discovers active Flash model on 404
+  await check('Gemini model fallback resolves active model when configured model returns 404', async () => {
+    const mockAi = {
+      models: {
+        async list() {
+          return (async function* () {
+            yield { name: 'models/gemini-3.8-flash', supportedActions: ['generateContent'] };
+            yield { name: 'models/text-embedding-004', supportedActions: ['embedContent'] };
+          })();
+        },
+        async generateContent({ model }) {
+          if (model === 'gemini-2.5-flash') {
+            const err = new Error('models/gemini-2.5-flash is not found for API version v1beta');
+            err.status = 404;
+            throw err;
+          }
+          if (model === 'gemini-3.8-flash') {
+            return { text: '{"ok":true}' };
+          }
+          const err = new Error(`models/${model} is not found`);
+          err.status = 404;
+          throw err;
+        },
+      },
+    };
+
+    const res = await generateWithModelFallback(mockAi, { contents: 'hello' }, 'gemini-2.5-flash');
+    assert.equal(res.usedModel, 'gemini-3.8-flash');
+    assert.equal(res.response.text, '{"ok":true}');
   });
 
   // 5. Schema validation negative case
