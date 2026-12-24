@@ -12,7 +12,7 @@ import {
   UploadCloud,
   X,
 } from 'lucide-react';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { extractDocumentText } from '../services/api.js';
 import { SampleContractsStrip } from './SampleContractsStrip.jsx';
 
@@ -23,6 +23,7 @@ export function UploadWorkspace({
   samples,
   health,
   authState,
+  preferences,
   isAnalyzing,
   errorMessage,
   onClearError,
@@ -35,8 +36,19 @@ export function UploadWorkspace({
   const [selectedFile, setSelectedFile] = useState(null);
   const [dragActive, setDragActive] = useState(false);
   const [localError, setLocalError] = useState('');
-  const [analyzeWithoutSaving, setAnalyzeWithoutSaving] = useState(false);
-  const [includeHindi, setIncludeHindi] = useState(false);
+  const [analyzeWithoutSaving, setAnalyzeWithoutSaving] = useState(() =>
+    Boolean(preferences?.defaultAnalyzeWithoutSaving)
+  );
+  const [includeHindi, setIncludeHindi] = useState(() =>
+    Boolean(preferences?.defaultIncludeHindi)
+  );
+
+  useEffect(() => {
+    if (preferences) {
+      setAnalyzeWithoutSaving(Boolean(preferences.defaultAnalyzeWithoutSaving));
+      setIncludeHindi(Boolean(preferences.defaultIncludeHindi));
+    }
+  }, [preferences?.defaultAnalyzeWithoutSaving, preferences?.defaultIncludeHindi]);
 
   const [isExtracting, setIsExtracting] = useState(false);
   const [extractionBanner, setExtractionBanner] = useState(null);

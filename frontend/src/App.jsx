@@ -3,6 +3,7 @@ import { AnalysisDashboard } from './components/AnalysisDashboard.jsx';
 import { AnalysisLoadingStepper } from './components/AnalysisLoadingStepper.jsx';
 import { CompareView } from './components/CompareView.jsx';
 import { FooterDisclaimer } from './components/FooterDisclaimer.jsx';
+import { FooterModal } from './components/FooterModal.jsx';
 import { HistoryView } from './components/HistoryView.jsx';
 import { Navbar } from './components/Navbar.jsx';
 import { OfferCompareView } from './components/OfferCompareView.jsx';
@@ -31,8 +32,27 @@ function getInitialTheme() {
   return 'light';
 }
 
+const DEFAULT_PREFERENCES = {
+  defaultAnalyzeWithoutSaving: false,
+  defaultIncludeHindi: false,
+};
+
+function getInitialPreferences() {
+  try {
+    const raw = localStorage.getItem('contractlens-preferences');
+    if (raw) {
+      return { ...DEFAULT_PREFERENCES, ...JSON.parse(raw) };
+    }
+  } catch {
+    // ignore
+  }
+  return DEFAULT_PREFERENCES;
+}
+
 export default function App() {
   const [theme, setTheme] = useState(getInitialTheme);
+  const [preferences, setPreferences] = useState(getInitialPreferences);
+  const [activeFooterModal, setActiveFooterModal] = useState(null);
   const [activeView, setActiveView] = useState('analyze');
   const [health, setHealth] = useState(null);
   const [samples, setSamples] = useState(SAMPLE_CONTRACTS);
@@ -54,6 +74,14 @@ export default function App() {
       // ignore
     }
   }, [theme]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('contractlens-preferences', JSON.stringify(preferences));
+    } catch {
+      // ignore
+    }
+  }, [preferences]);
 
   useEffect(() => {
     const unsubscribe = subscribeToAuthState(setAuthState);
@@ -161,6 +189,7 @@ export default function App() {
                 samples={samples}
                 health={health}
                 authState={authState}
+                preferences={preferences}
                 isAnalyzing={isAnalyzing}
                 errorMessage={errorMessage}
                 onClearError={() => setErrorMessage('')}
@@ -200,7 +229,31 @@ export default function App() {
         )}
       </main>
 
-      <FooterDisclaimer />
+      <FooterDisclaimer onOpenModal={setActiveFooterModal} />
+
+      <FooterModal
+        activeModal={activeFooterModal}
+        onClose={() => setActiveFooterModal(null)}
+        onSwitchTab={setActiveFooterModal}
+        theme={theme}
+        onChangeTheme={setTheme}
+        preferences={preferences}
+        onUpdatePreferences={(patch) =>
+          setPreferences((prev) => ({ ...prev, ...patch }))
+        }
+        onResetPreferences={() => {
+          setPreferences(DEFAULT_PREFERENCES);
+          setTheme('light');
+          try {
+            localStorage.removeItem('contractlens-preferences');
+            localStorage.removeItem('contractlens-theme');
+          } catch {
+            // ignore
+          }
+        }}
+        authState={authState}
+        health={health}
+      />
 
       <PrintReportView record={activeRecord} />
     </div>

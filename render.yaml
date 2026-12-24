@@ -1,0 +1,32 @@
+services:
+  - type: web
+    name: contractlens-api
+    runtime: node
+    rootDir: backend
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: 5000
+      - key: GEMINI_MODEL
+        value: gemini-2.5-flash
+      - key: MAX_FILE_SIZE_MB
+        value: 5
+      - key: MAX_CONTRACT_CHARS
+        value: 120000
+      - key: CORS_ORIGIN
+        value: https://contract-lens-delta.vercel.app
+      - key: FIRESTORE_COLLECTION
+        value: contract_analyses
+      - key: FIREBASE_PROJECT_ID
+        value: contractlens-1067d
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: FIREBASE_CLIENT_EMAIL
+        sync: false
+      - key: FIREBASE_PRIVATE_KEY
+        sync: false
