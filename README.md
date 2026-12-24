@@ -1,57 +1,106 @@
+<div align="center">
+
 # ContractLens
 
 **AI-powered plain-English contract risk & clause intelligence for students, freelancers, and everyday signers.**
 
-> **Live Demo:** `https://contractlens-demo.vercel.app` *(replace with your deployed Vercel URL)*  
-> **Backend API:** `https://contractlens-api.onrender.com` *(replace with your deployed Render URL)*
+[![License: MIT](https://img.shields.io/badge/License-MIT-18181B?style=flat-square)](LICENSE)
+[![React 19](https://img.shields.io/badge/React-19-0EA5E9?style=flat-square&logo=react&logoColor=white)](https://react.dev/)
+[![Vite 6](https://img.shields.io/badge/Vite-6-646CFF?style=flat-square&logo=vite&logoColor=white)](https://vite.dev/)
+[![Tailwind CSS v4](https://img.shields.io/badge/Tailwind_CSS-v4-06B6D4?style=flat-square&logo=tailwindcss&logoColor=white)](https://tailwindcss.com/)
+[![Node.js 20+](https://img.shields.io/badge/Node.js-20+-339933?style=flat-square&logo=nodedotjs&logoColor=white)](https://nodejs.org/)
+[![Express 4](https://img.shields.io/badge/Express-4-18181B?style=flat-square&logo=express&logoColor=white)](https://expressjs.com/)
+[![Gemini 2.5 Flash](https://img.shields.io/badge/Google_Gemini-2.5_Flash-4285F4?style=flat-square&logo=googlegemini&logoColor=white)](https://ai.google.dev/)
+[![Firebase Firestore](https://img.shields.io/badge/Firebase-Firestore-FFCA28?style=flat-square&logo=firebase&logoColor=18181B)](https://firebase.google.com/)
+
+[Live Demo (`YOUR_VERCEL_URL`)](https://YOUR_VERCEL_URL) · [Backend API (`YOUR_RENDER_URL`)](https://YOUR_RENDER_URL) · [Report Bug](https://github.com/Sejalsoni30/ContractLens/issues/new) · [Request Feature](https://github.com/Sejalsoni30/ContractLens/issues/new)
+
+> *Disclaimer: AI-generated analysis for informational purposes only — not legal advice.*
+
+</div>
 
 ---
 
-## Overview: Problem & Solution
+## Problem → Solution
 
-### The Problem
-Students, first-time job seekers, freelancers, and renters routinely sign offer letters, independent contractor agreements, and residential leases without noticing one-sided clauses hidden in legal jargon—such as multi-year service bonds with steep penalties, unpaid overtime mandates, 18-month non-competes, uncapped revision loops, broad personal-time IP assignment, automatic lease renewals, or opaque security-deposit deduction traps.
+Students, fresh graduates, freelancers, and tenants frequently sign dense offer letters, contractor agreements, and residential leases without spotting one-sided traps buried in legal boilerplate.
 
-### The ContractLens Solution
-ContractLens transforms dense PDF, TXT, or pasted contracts into clear, structured, verifiable intelligence:
-- **Zero-Hallucination Citation Grounding:** Every extracted key fact and red flag links to a verbatim quote checked directly against the source document text. Absent details are explicitly reported as `"Not stated in contract"`.
-- **Plain-English Risk Breakdown:** Each flagged clause explains what it means for the signer in everyday terms, provides a practical negotiation question, and drafts a balanced counter-clause rewrite.
-- **Interactive Split-Screen Audit:** Clicking any red flag, key fact, or indexed citation scrolls directly to and highlights the matching passage in the source document viewer.
-- **Negotiation & Export Ready:** Generate a polite negotiation email from selected issues, download a formatted Markdown report, or print/save a clean PDF using `window.print()`.
-
-> **Disclaimer:** *AI-generated analysis for informational purposes only — not legal advice.*
+| Without ContractLens | With ContractLens |
+| --- | --- |
+| **Hidden traps go unnoticed** — 2-year service bonds, unpaid overtime, 18-month non-competes, uncapped revisions, personal-time IP capture, and 6-month deposit deduction traps. | **Instant structured risk intelligence** — Animated `0–100` risk score, severity-ranked red flags (`High` / `Medium` / `Low`), plain-English impact, and missing-safeguard checklists. |
+| **AI summaries can hallucinate quotes** — Generic chatbots often paraphrase clauses inside quotation marks or invent missing terms. | **Zero-Hallucination Citation Grounding** — [`citationVerifier.js`](backend/src/services/citationVerifier.js) checks every extracted quote directly against the source document text, resolves exact substrings, flags unverified excerpts, and labels absent clauses `"Not stated in contract"`. |
+| **No clear path from review to action** — Knowing a clause is risky still leaves signers unsure what to ask or propose back. | **Click-to-audit & ready-to-send negotiation** — Clicking any citation scrolls and highlights the exact passage in the contract, alongside balanced counter-clause rewrites and a one-click negotiation email draft. |
 
 ---
 
 ## Core Features
 
-- **Multi-Format Input:** Upload text-based `.pdf` or `.txt` files (with configurable size limits, MIME/extension checks, PDF magic-byte verification, and automatic temp-file cleanup) or paste raw contract text.
-- **One-Click Fictional Demo Contracts:** Test immediately without uploading a file using three realistic fictional examples clearly labeled as illustrative samples:
-  1. *Fresher Software Engineer Offer Letter* (2-year service bond, pan-India non-compete, unpaid overtime, personal-device IP assignment)
-  2. *Freelance Web Development Agreement* (uncapped revisions, broad background IP assignment, Net-60 subjective sign-off, zero kill fee)
-  3. *Residential Rental Agreement* (10% annual escalation, auto-renewal lock-in, 6-month deposit deduction trap, unannounced landlord entry)
-- **Structured Risk Dashboard:**
-  - Animated `0–100` Risk Score Gauge and color-coded Verdict Badge (`Safe to Sign`, `Review Carefully`, `High Risk — Negotiate First`)
-  - 4-bullet Plain-English Executive Summary
-  - **Red Flags** filterable by `High`, `Medium`, and `Low` severity with one-click safer rewrite copying
-  - **Key Facts** covering parties, role/scope, duration, compensation/rent, notice period, termination rules, bond/penalty, and IP/confidentiality (with *Copy All*)
-  - **Missing Protections** checklist with explicit guidance that omitted clauses do not imply legal mandates
-  - **Sources & Citations** numbered audit trail showing verbatim verification status
-- **Negotiation Email Generator:** Automatically composes a constructive email incorporating selected red flags, questions, and safer counter-clauses.
-- **Benchmark / Model Notes (Compare Mode):** Side-by-side workspace to paste external AI outputs and compare citation count, extracted key-fact count, and response timing without making unverified accuracy claims.
-- **Firebase-Backed History:** Persistent list of past analyses stored via Firebase Admin SDK in Firestore, with open/delete actions and graceful degraded UI when Firebase is not configured.
-- **Light & Dark Themes:** Linear/Notion-inspired responsive design using Inter typography.
+### 📄 Input & Demo Mode
+- **Multi-Format Upload & Paste:** Accepts text-based `.pdf` and `.txt` uploads or raw pasted text, enforced with configurable file size (`MAX_FILE_SIZE_MB`) and character limits (`MAX_CONTRACT_CHARS`).
+- **Hardened File Parsing:** Validates file extensions and MIME types via `multer` v2, checks `%PDF-` magic headers and NUL-byte binary payloads, extracts text cleanly with `pdfjs-dist`, and deletes temporary files immediately in a `finally` block.
+- **One-Click Fictional Demo Contracts:** Test end-to-end without uploading a file using three realistic illustrative samples:
+  1. **Fresher Software Engineer Offer Letter** — 2-year service bond (`₹2,50,000`), 18-month pan-India non-compete, unpaid overtime, personal-device IP assignment.
+  2. **Freelance Web Development Agreement** — Uncapped revisions, broad background IP transfer, Net-60 subjective sign-off, zero kill fee.
+  3. **Residential Rental Agreement** — 10% automatic annual rent escalation, 6-month security deposit deduction traps, unannounced landlord entry.
+
+### 🧠 AI Risk Intelligence
+- **Schema-Enforced Gemini Output:** Uses `@google/genai` with `responseSchema` (`GEMINI_MODEL=gemini-2.5-flash`) and validates every payload with Zod (`analysisSchema.js`).
+- **Executive Summary & Risk Gauge:** Animated `0–100` risk gauge, verdict badge (`Safe to Sign`, `Review Carefully`, `High Risk — Negotiate First`), and **exact 4-bullet** plain-English summary.
+- **8-Category Key Facts:** Extracts *Parties*, *Role or Scope*, *Duration*, *Compensation or Rent*, *Notice Period*, *Termination Rules*, *Bond or Penalty*, and *IP or Confidentiality* with *Copy All*.
+- **Missing Protections Checklist:** Surfaces potentially relevant safeguards absent from the draft while explicitly noting that omission does not imply a legal requirement.
+
+### 🔍 Audit & Negotiation UX
+- **Split-Screen Citation Highlighting:** Selecting any red flag, key fact, or numbered citation scrolls smoothly to and highlights the exact verbatim passage in the source document viewer.
+- **Negotiation Email Generator:** Composes a polite, editable email incorporating user-selected issues, practical questions, and safer counter-clause rewrites.
+- **Benchmark / Model Notes (Compare Mode):** Side-by-side comparison workspace where users paste external AI outputs to compare citation density, structured fact count, and observed response timing without implying accuracy verification.
+- **One-Click Exports & Themes:** Download formatted Markdown (`.md`) reports, print/save clean PDFs via `window.print()`, and switch seamlessly between Linear/Notion-inspired Light and Dark themes.
+
+### 🔒 Persistence & Security
+- **Server-Only Firebase Firestore History:** Persists text and validated analysis JSON (`contract_analyses` collection) via `firebase-admin` — never stores uploaded binary files or exposes credentials to the client.
+- **Graceful Degradation:** Returns clear `503` diagnostics when `GEMINI_API_KEY` or Firebase Admin credentials are unconfigured, keeping the rest of the workspace and demo explorer intact.
+- **API Hardening:** Uses `helmet`, configurable `cors` origin allowlists, randomized temp filenames in `os.tmpdir()/contractlens-uploads`, and zero client-side secrets.
 
 ---
 
 ## Screenshots & Demo Media
 
-| View | Placeholder |
-| --- | --- |
-| Upload Workspace & Demo Strip | `![Upload Workspace Placeholder](docs/screenshots/workspace-placeholder.png)` |
-| Split-Screen Risk Dashboard | `![Split-Screen Dashboard Placeholder](docs/screenshots/dashboard-placeholder.png)` |
-| Highlighted Verbatim Citation Flow (GIF) | `![Citation Highlight Walkthrough](docs/screenshots/citation-highlight-placeholder.gif)` |
-| Benchmark / Compare Mode & History | `![Compare & History Placeholder](docs/screenshots/compare-history-placeholder.png)` |
+> Drop captures into `docs/screenshots/` and remove the comment wrappers below to publish live previews.
+
+### Hero Walkthrough
+<!-- Recommended: 1280x720 (16:9) animated GIF showing demo selection -> 4-step loader -> split-screen citation highlight -->
+<!-- ![ContractLens Demo Walkthrough](docs/screenshots/hero-walkthrough.gif) -->
+*Slot: `docs/screenshots/hero-walkthrough.gif` — Recommended `1280×720` (`16:9`), < 10 MB*
+
+<table>
+  <tr>
+    <td width="50%" align="center">
+      <strong>Upload Workspace &amp; Demo Contracts</strong><br />
+      <!-- Recommended: 1280x800 (16:10) PNG -->
+      <!-- <img src="docs/screenshots/upload-workspace.png" alt="Upload Workspace" width="100%" /> -->
+      <sub>Drop <code>docs/screenshots/upload-workspace.png</code> (<code>1280×800</code>, <code>16:10</code>)</sub>
+    </td>
+    <td width="50%" align="center">
+      <strong>Split-Screen Risk Dashboard</strong><br />
+      <!-- Recommended: 1280x800 (16:10) PNG -->
+      <!-- <img src="docs/screenshots/risk-dashboard.png" alt="Split-Screen Risk Dashboard" width="100%" /> -->
+      <sub>Drop <code>docs/screenshots/risk-dashboard.png</code> (<code>1280×800</code>, <code>16:10</code>)</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center">
+      <strong>Verbatim Highlight &amp; Email Generator</strong><br />
+      <!-- Recommended: 1280x800 (16:10) PNG -->
+      <!-- <img src="docs/screenshots/citation-and-email.png" alt="Verbatim Highlight and Email Generator" width="100%" /> -->
+      <sub>Drop <code>docs/screenshots/citation-and-email.png</code> (<code>1280×800</code>, <code>16:10</code>)</sub>
+    </td>
+    <td width="50%" align="center">
+      <strong>Compare Mode &amp; Firestore History</strong><br />
+      <!-- Recommended: 1280x800 (16:10) PNG -->
+      <!-- <img src="docs/screenshots/compare-and-history.png" alt="Compare Mode and History" width="100%" /> -->
+      <sub>Drop <code>docs/screenshots/compare-and-history.png</code> (<code>1280×800</code>, <code>16:10</code>)</sub>
+    </td>
+  </tr>
+</table>
 
 ---
 
@@ -59,120 +108,118 @@ ContractLens transforms dense PDF, TXT, or pasted contracts into clear, structur
 
 ```mermaid
 flowchart LR
-    U["User Browser (React 19 + Vite + Tailwind)"] -->|HTTPS REST / Multipart Upload| API["Express API Server (Render)"]
-    API -->|Parse .pdf / .txt & Clean Temp File| PARSER["File Parser (pdfjs-dist + Multer)"]
+    U["User Browser (React 19 + Vite + Tailwind)"] -->|HTTPS REST / Multipart Upload| API["Express API (Render)"]
+    API -->|Validate & Parse .pdf / .txt + Temp Cleanup| PARSER["Multer v2 + pdfjs-dist"]
     PARSER -->|Validated Contract Text| GEMINI["Google Gemini API (@google/genai)"]
-    GEMINI -->|Structured JSON Schema Output| VERIFIER["Zod Schema & Verbatim Citation Verifier"]
+    GEMINI -->|Structured JSON Schema Output| VERIFIER["Zod + Verbatim Citation Verifier"]
     VERIFIER -->|Verified Analysis JSON| API
-    API -->|Admin SDK Read / Write / Delete| FIRESTORE[("Firebase Firestore (contract_analyses)")]
-    API -->|Analysis JSON & History Records| U
+    API -->|Admin SDK Read / Write / Delete| FIRESTORE[("Firebase Admin SDK / Firestore (contract_analyses)")]
+    API -->|JSON Report & History| U
 ```
+
+### API Surface (`backend/src/routes/`)
+| Method | Endpoint | Purpose |
+| --- | --- | --- |
+| `GET` | `/api/health` | Service status, Gemini/Firestore readiness, and configured upload limits |
+| `GET` | `/api/samples` & `/api/samples/:id` | Retrieve the 3 built-in fictional demo contracts |
+| `POST` | `/api/analyze` | Analyze uploaded `.pdf`/`.txt` file, pasted `contractText`, or `sampleId` |
+| `POST` | `/api/analyze/extract` | Parse and validate `.pdf`/`.txt` text extraction with temp cleanup |
+| `GET` / `POST` / `DELETE` | `/api/history`, `/api/history/:id` | List, retrieve, save, and delete persisted Firestore analyses |
 
 ---
 
 ## Tech Stack
 
-- **Frontend:** React 19, Vite 6, Tailwind CSS v4, Lucide React, Framer Motion
-- **Backend:** Node.js (`>=20`), Express 4, Helmet, CORS, Multer v2, `pdfjs-dist`, Zod
-- **AI Engine:** Google Gemini (`@google/genai`) with `responseSchema` structured JSON output
-- **Persistence:** Firebase Admin SDK (`firebase-admin`) + Cloud Firestore
+| Layer | Technologies |
+| --- | --- |
+| **Frontend** | React 19, Vite 6, Tailwind CSS v4, Framer Motion, Lucide React, Inter Typography |
+| **Backend** | Node.js 20+, Express 4, Helmet, CORS, Multer v2, `pdfjs-dist`, Zod |
+| **AI & Grounding** | Google Gemini 2.5 Flash (`@google/genai` `responseSchema`) + Custom Verbatim Substring Verifier |
+| **Persistence** | Firebase Admin SDK (`firebase-admin`) + Cloud Firestore |
+| **Hosting** | Vercel (Frontend) · Render (Backend API) |
 
 ---
 
-## Local Setup Instructions
+## Quick Start (Local Development)
 
 ### Prerequisites
-- **Node.js** `v20+` (tested on `v24.14.1`) and **npm**
+- **Node.js** `v20+` and **npm**
 - A **Google Gemini API Key** from [Google AI Studio](https://aistudio.google.com/)
-- *(Optional)* A **Firebase project** with Firestore enabled and a Service Account private key for persistent History
+- *(Optional)* A **Firebase** project with Firestore and a Service Account key for persistent History
 
-### 1. Clone & Install Dependencies
-
+### 1. Clone & Install
 ```bash
 git clone https://github.com/Sejalsoni30/ContractLens.git
 cd ContractLens
 
-# Install backend dependencies
-cd backend
-npm install
-
-# Install frontend dependencies
-cd ../frontend
-npm install
+cd backend && npm install
+cd ../frontend && npm install
 ```
 
 ### 2. Configure Environment Variables
-
-Copy the templates and populate your credentials:
-
 ```bash
-# Backend environment (from repository root)
+# From the repository root
 cp backend/.env.example backend/.env
-
-# Frontend environment
 cp frontend/.env.example frontend/.env
 ```
-
-Edit `backend/.env` with your `GEMINI_API_KEY` (and optional Firebase Admin credentials). Ensure `frontend/.env` points to `VITE_API_BASE_URL=http://localhost:5000`.
+Add your `GEMINI_API_KEY` (and optional Firebase Admin credentials) inside `backend/.env`. Keep `VITE_API_BASE_URL=http://localhost:5000` in `frontend/.env`.
 
 ### 3. Run Locally
-
-Open two terminal windows:
-
 ```bash
-# Terminal 1 — Start Express backend API (port 5000)
+# Terminal 1 — Express REST API (http://localhost:5000)
 cd backend
 npm run dev
 ```
 
 ```bash
-# Terminal 2 — Start Vite React frontend (port 5173)
+# Terminal 2 — Vite React App (http://localhost:5173)
 cd frontend
 npm run dev
 ```
 
-Visit `http://localhost:5173` in your browser.
-
-### 4. Run Tests & Production Build Check
-
+### 4. Verify Tests & Production Build
 ```bash
-# Backend unit & HTTP API verification tests
+# Backend unit + HTTP API test suite (12 automated checks)
 cd backend
 npm test
 
-# Frontend production bundle check
+# Frontend production bundle build
 cd ../frontend
 npm run build
 ```
 
 ---
 
-## Environment Variables Reference
+## Reference & Deep Dives
+
+<details>
+<summary><strong>Environment Variables Reference</strong> — Full backend & frontend configuration options</summary>
 
 See [`.env.example`](.env.example), [`backend/.env.example`](backend/.env.example), and [`frontend/.env.example`](frontend/.env.example).
 
 | Variable | Scope | Required | Default | Purpose |
 | --- | --- | --- | --- | --- |
 | `PORT` | Backend | No | `5000` | Express server port |
-| `NODE_ENV` | Backend | No | `development` | Runtime mode |
+| `NODE_ENV` | Backend | No | `development` | Runtime mode (`development` / `production`) |
 | `CORS_ORIGIN` | Backend | Yes (prod) | `http://localhost:5173` | Comma-separated allowed frontend origin(s) |
-| `MAX_FILE_SIZE_MB` | Backend | No | `5` | Max `.pdf`/`.txt` upload size in MB |
-| `MAX_CONTRACT_CHARS` | Backend | No | `120000` | Max extracted/pasted characters analyzed |
+| `MAX_FILE_SIZE_MB` | Backend | No | `5` | Maximum `.pdf`/`.txt` upload size in MB |
+| `MAX_CONTRACT_CHARS` | Backend | No | `120000` | Maximum characters accepted for analysis |
 | `GEMINI_API_KEY` | Backend | **Yes** | — | Google Gemini API key (server-side only) |
-| `GEMINI_MODEL` | Backend | No | `gemini-2.5-flash` | Gemini model ID |
+| `GEMINI_MODEL` | Backend | No | `gemini-2.5-flash` | Gemini model identifier |
 | `FIREBASE_PROJECT_ID` | Backend | Optional | — | Firebase project ID for Admin SDK |
 | `FIREBASE_CLIENT_EMAIL` | Backend | Optional | — | Firebase service account email |
 | `FIREBASE_PRIVATE_KEY` | Backend | Optional | — | Service account PEM private key (`\n`-escaped) |
 | `FIREBASE_SERVICE_ACCOUNT_JSON` | Backend | Optional | — | Alternative single-line service account JSON |
-| `FIRESTORE_COLLECTION` | Backend | No | `contract_analyses` | Firestore collection name |
-| `VITE_API_BASE_URL` | Frontend | Yes | `http://localhost:5000` | Public URL of the Express backend |
+| `FIRESTORE_COLLECTION` | Backend | No | `contract_analyses` | Target Firestore collection name |
+| `VITE_API_BASE_URL` | Frontend | Yes | `http://localhost:5000` | Public URL of the Express backend API |
 
----
+</details>
 
-## Firestore Data Model & Access Control
+<details>
+<summary><strong>Firestore Data Model, Security Rules &amp; Data Retention Policy</strong></summary>
 
 ### Collection: `contract_analyses`
-Each saved document stores only the parsed text and structured analysis JSON (binary `.pdf` / `.txt` files are **never** persisted):
+Saved documents store only extracted/pasted text and structured analysis JSON — **uploaded binary `.pdf` / `.txt` files are never stored in Firestore**:
 
 ```json
 {
@@ -197,9 +244,9 @@ Each saved document stores only the parsed text and structured analysis JSON (bi
 }
 ```
 
-### Access Control & Security Posture
-- **Server-Only Privileged Access:** The frontend never embeds Firebase credentials or the Firestore client SDK. All reads, writes, and deletes pass through the Express API (`backend/src/services/firestoreService.js`) using `firebase-admin`.
-- **Recommended Firestore Security Rules:** Because access is mediated exclusively by the backend Admin SDK (which bypasses client rules), lock down direct client access in Firebase Console:
+### Access Control Posture
+- **Server-Only Access:** All Firestore operations run exclusively through `firebase-admin` in [`firestoreService.js`](backend/src/services/firestoreService.js). The frontend never embeds Firebase credentials or the Firestore client SDK.
+- **Recommended Security Rules:** Because the Admin SDK bypasses client rules, lock down direct client reads/writes in Firebase Console:
   ```javascript
   rules_version = '2';
   service cloud.firestore {
@@ -210,59 +257,70 @@ Each saved document stores only the parsed text and structured analysis JSON (bi
     }
   }
   ```
-- **No Unfounded Auth Claims:** This MVP does not implement end-user login or per-user ACLs; saved analyses in the configured collection are shared within that deployment instance. For multi-tenant production deployments, add Firebase Authentication / JWT verification in Express and scope records by authenticated `uid`.
+- **Auth Scope Note:** This MVP does not implement user login or per-user ACLs; records in `contract_analyses` are shared across the configured deployment instance. For multi-tenant production deployments, add Firebase Authentication / JWT verification in Express and scope documents by `uid`.
 
 ### Data Retention Policy
-- **Temporary Uploads:** Uploaded `.pdf` and `.txt` files are written with randomized UUID filenames inside `os.tmpdir()/contractlens-uploads` and deleted immediately inside a `finally` block right after text extraction.
-- **Saved Analyses:** Records persist in Firestore only when saving is enabled and Firebase is configured. Users can delete any record at any time via the History UI (`DELETE /api/history/:id`). For production deployments handling sensitive contracts, configure a Firestore TTL policy (e.g., 30–90 days on a `expiresAt` field) and advise users to redact personal identifiers before pasting.
+- **Temporary Uploads:** Uploaded `.pdf` and `.txt` files are written with UUID filenames under `os.tmpdir()/contractlens-uploads` and deleted immediately inside a `finally` block once text is extracted.
+- **Saved Analyses:** Saved analyses remain in Firestore until explicitly deleted via the History UI (`DELETE /api/history/:id`). For production deployments handling sensitive contracts, add a Firestore TTL field (`expiresAt`, e.g., 30–90 days) and advise users to redact personal identifiers before pasting.
 
----
+</details>
 
-## Deployment Guide (Firebase, Render, Vercel)
+<details>
+<summary><strong>Production Deployment Guide (Firebase, Render &amp; Vercel)</strong></summary>
 
-### 1. Firebase Setup
+### 1. Firebase Setup (Optional History)
 1. Create a project in [Firebase Console](https://console.firebase.google.com/) and enable **Cloud Firestore**.
-2. Apply the strict deny-all client security rules shown above (`allow read, write: if false;`).
-3. Go to **Project Settings → Service Accounts → Generate new private key**.
-4. Extract `project_id`, `client_email`, and `private_key` for Render environment variables (never commit the JSON file).
+2. Apply the deny-all client rule above (`allow read, write: if false;`).
+3. Under **Project Settings → Service Accounts**, generate a private key and copy `project_id`, `client_email`, and `private_key` (never commit the JSON file).
 
-### 2. Backend Deployment on Render
-1. Create a new **Web Service** on [Render](https://render.com/) connected to your repository.
-2. Set **Root Directory** to `backend`.
-3. **Build Command:** `npm install`
-4. **Start Command:** `npm start`
-5. Add Environment Variables:
+### 2. Deploy Backend on Render
+1. Create a **Web Service** on [Render](https://render.com/) connected to `Sejalsoni30/ContractLens`.
+2. Set **Root Directory** to `backend`, **Build Command** to `npm install`, and **Start Command** to `npm start`.
+3. Configure environment variables:
    - `NODE_ENV=production`
-   - `PORT=5000` *(or Render's injected port)*
+   - `PORT=5000` *(or Render's default)*
    - `GEMINI_API_KEY=<your-gemini-key>`
    - `GEMINI_MODEL=gemini-2.5-flash`
-   - `CORS_ORIGIN=https://<your-vercel-app>.vercel.app`
+   - `CORS_ORIGIN=https://YOUR_VERCEL_URL`
    - `MAX_FILE_SIZE_MB=5`
-   - `FIREBASE_PROJECT_ID`, `FIREBASE_CLIENT_EMAIL`, `FIREBASE_PRIVATE_KEY` (optional)
-6. Deploy and verify `https://<your-render-service>.onrender.com/api/health`.
+   - `FIREBASE_PROJECT_ID`, `FIREBASE_CLIENT_EMAIL`, `FIREBASE_PRIVATE_KEY` *(optional)*
+4. Verify `https://YOUR_RENDER_URL/api/health` returns `{"status":"ok"}`.
 
-### 3. Frontend Deployment on Vercel
-1. Import the repository in [Vercel](https://vercel.com/).
-2. Set **Root Directory** to `frontend` (Framework Preset: **Vite**).
-3. Add Environment Variable:
-   - `VITE_API_BASE_URL=https://<your-render-service>.onrender.com`
-4. Deploy. Update `CORS_ORIGIN` on Render if your Vercel preview/custom domain changes.
+### 3. Deploy Frontend on Vercel
+1. Import `Sejalsoni30/ContractLens` in [Vercel](https://vercel.com/).
+2. Set **Root Directory** to `frontend` (Framework Preset: **Vite**; SPA rewrites are preconfigured in [`frontend/vercel.json`](frontend/vercel.json)).
+3. Add `VITE_API_BASE_URL=https://YOUR_RENDER_URL`.
+4. Deploy and update `CORS_ORIGIN` on Render with your live `https://YOUR_VERCEL_URL`.
 
----
+</details>
 
-## Irys Benchmark & Comparison
+<details>
+<summary><strong>Irys Benchmark &amp; Comparison</strong> — Qualitative comparison &amp; evaluation scope</summary>
 
-The table below compares **ContractLens** against the **Irys Long-Context / Web platform** across core contract-review dimensions. Because controlled side-by-side latency and accuracy runs against external Irys deployments depend on live document sets and session conditions, **unperformed benchmark numbers are explicitly marked as qualitative or *To be evaluated***—no measured metrics are fabricated. Users can record live sessions using ContractLens's built-in **Benchmark / Model Notes** tab.
+The table below compares **ContractLens** against the **Irys Long-Context / Web platform**. Because controlled benchmark runs depend on live session inputs and target deployments, **unperformed comparisons are explicitly marked as *Qualitative* or *To be evaluated***—no measured results are invented. Users can record live side-by-side runs directly inside ContractLens's **Benchmark / Model Notes** view.
 
 | Dimension | ContractLens | Irys Long-Context / Web Platform | Evaluation Status |
 | --- | --- | --- | --- |
-| **Fact Extraction** | Enforces a typed JSON schema (`key_facts` across 8 contract categories) and explicitly marks absent clauses as `"Not stated in contract"`. | Supports general long-context Q&A and prompt-driven summaries over uploaded files or web context depending on user prompt structure. | **Qualitative** (schema-enforced vs prompt-driven) |
-| **Verbatim Citations** | Post-processes every claim through `citationVerifier.js` to match substrings in source text, builds a numbered citation trail, and scrolls/highlights passages in the document viewer. | Can quote passages when prompted in conversation, without a built-in side-by-side contract clause highlighter or automated substring verification pass. | **Qualitative** (automated substring check vs chat output) |
-| **User Experience** | Purpose-built split-screen contract workspace with risk gauge, severity filters, safer counter-clause rewrites, negotiation email builder, Markdown/PDF export, and Firestore history. | General-purpose chat/research interface without dedicated contract risk scoring, counter-clause builders, or negotiation email drafting workflows. | **Qualitative** (task-specific UI vs general workspace) |
-| **Measured Latency & Recall** | Measured per request (`meta.responseTimeMs`) and displayed inside Dashboard and Compare Mode. | Dependent on prompt length, platform tier, and network round-trip. | **To be evaluated** via live user runs in Compare Mode |
+| **Fact Extraction** | Enforces a typed JSON schema (`key_facts` across 8 contract categories) and explicitly marks absent clauses as `"Not stated in contract"`. | Supports general long-context Q&A and prompt-driven summaries over uploaded documents depending on user prompt structure. | **Qualitative** *(schema-enforced vs prompt-driven)* |
+| **Verbatim Citations** | Verifies quotes against source text in [`citationVerifier.js`](backend/src/services/citationVerifier.js), indexes citations `[1..N]`, and highlights exact passages in the document viewer. | Can quote passages when instructed in chat, without an automated substring verification pass or split-screen clause highlighter. | **Qualitative** *(automated substring check vs chat output)* |
+| **User Experience** | Purpose-built contract review workflow: risk gauge, severity filters, safer rewrites, negotiation email draft, `.md`/PDF exports, and Firestore history. | General-purpose chat/research interface without dedicated contract risk scoring, counter-clause builders, or negotiation email generators. | **Qualitative** *(task-specific UI vs general workspace)* |
+| **Measured Latency &amp; Recall** | Tracks per-request `meta.responseTimeMs`, `citations.length`, and `key_facts.length` inside the dashboard and Compare Mode. | Dependent on prompt length, model tier, and network round-trip. | **To be evaluated** *(via live Compare Mode runs)* |
+
+</details>
 
 ---
 
-## License
+## Roadmap
 
-Released under the [MIT License](LICENSE).
+- [ ] **Multi-Tenant Auth:** Add Firebase Authentication / JWT middleware in Express to scope saved Firestore analyses per signed-in user.
+- [ ] **OCR Pipeline for Scanned PDFs:** Integrate optional OCR fallback when uploaded PDFs lack an embedded text layer.
+- [ ] **Live Irys Benchmark Suite:** Capture and publish reproducible latency, fact-recall, and citation-precision benchmarks across standardized contract fixtures.
+- [ ] **Side-by-Side Redline Diffs:** Visual inline diff comparing original risky clauses against suggested safer rewrites.
+
+---
+
+## License & Author
+
+Licensed under the [MIT License](LICENSE).
+
+Built by **Sejal Soni** ([@Sejalsoni30](https://github.com/Sejalsoni30)) · [ContractLens Repository](https://github.com/Sejalsoni30/ContractLens)
