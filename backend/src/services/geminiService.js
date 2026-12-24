@@ -79,19 +79,29 @@ export function isGeminiConfigured() {
 }
 
 function mapGeminiUpstreamError(err) {
-  const errMsg = err?.message || '';
+  const errMsg = String(err?.message || '');
+  const lower = errMsg.toLowerCase();
   const status = err?.status || err?.statusCode;
-  if (status === 401 || status === 403 || errMsg.toLowerCase().includes('api key')) {
+
+  if (
+    status === 401 ||
+    status === 403 ||
+    lower.includes('api key') ||
+    lower.includes('api_key_invalid') ||
+    lower.includes('permission_denied') ||
+    lower.includes('unauthenticated')
+  ) {
     return new AppError(
-      'Gemini API rejected the configured GEMINI_API_KEY. Please verify your API key in backend/.env.',
+      'Gemini API rejected the configured GEMINI_API_KEY. Please verify your API key in Render / backend/.env.',
       502,
       'GEMINI_AUTH_ERROR'
     );
   }
   if (
     status === 429 ||
-    errMsg.toLowerCase().includes('quota') ||
-    errMsg.toLowerCase().includes('rate limit')
+    lower.includes('quota') ||
+    lower.includes('rate limit') ||
+    lower.includes('resource_exhausted')
   ) {
     return new AppError(
       'Gemini API rate limit or quota exceeded. Please wait a moment and try again.',
@@ -99,7 +109,132 @@ function mapGeminiUpstreamError(err) {
       'GEMINI_RATE_LIMIT'
     );
   }
+  if (status === 404 || lower.includes('is not found for api version') || lower.includes('model_not_found')) {
+    return new AppError(
+      `Configured GEMINI_MODEL ("${config.geminiModel}") was not found by the Gemini API. Update GEMINI_MODEL to gemini-2.5-flash.`,
+      502,
+      'GEMINI_MODEL_NOT_FOUND'
+    );
+  }
+  if (status === 503 || lower.includes('overloaded') || lower.includes('unavailable')) {
+    return new AppError(
+      'Google Gemini API is temporarily overloaded or unavailable. Please retry in a few seconds.',
+      503,
+      'GEMINI_UNAVAILABLE'
+    );
+  }
   return null;
+}
+
+export function normalizeGeminiPayload(raw) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+    return raw;
+  }
+
+  const str = (v, fallback = '') => (typeof v === 'string' ? v : v == null ? fallback : String(v));
+
+  const execSummary = Array.isArray(raw.executive_summary)
+    ? raw.executive_summary.map((s) => str(s).trim()).filter(Boolean).slice(0, 4)
+    : raw.executive_summary;
+
+  const keyFacts = Array.isArray(raw.key_facts)
+    ? raw.key_facts.map((fact) => ({
+        label: str(fact?.label, 'Term').trim() || 'Term',
+        value: str(fact?.value, 'Not stated in contract').trim() || 'Not stated in contract',
+        source_quote: str(fact?.source_quote, ''),
+      }))
+    : raw.key_facts;
+
+  const redFlags = Array.isArray(raw.red_flags)
+    ? raw.red_flags.map((flag, idx) => ({
+        id: str(flag?.id, `RF-${idx + 1}`).trim() || `RF-${idx + 1}`,
+        clause_title: str(flag?.clause_title, 'Flagged Clause').trim() || 'Flagged Clause',
+        severity: ['High', 'Medium', 'Low'].includes(flag?.severity) ? flag.severity : 'Medium',
+        category: str(flag?.category, 'Other').trim() || 'Other',
+        verbatim_quote: str(flag?.verbatim_quote, ''),
+        plain_english_risk: str(flag?.plain_english_risk, 'Review this clause carefully.'),
+        negotiation_question: str(flag?.negotiation_question, 'Could you clarify this clause?'),
+        safer_rewrite: str(flag?.safer_rewrite, 'Revise to ensure balanced terms for both parties.'),
+      }))
+    : raw.red_flags;
+
+  const missingProtections = Array.isArray(raw.missing_protections)
+    ? raw.missing_protections.map((item) => str(item).trim()).filter(Boolean)
+    : [];
+
+  const citations = Array.isArray(raw.citations)
+    ? raw.citations
+        .map((c) => (typeof c === 'string' ? c.trim() : str(c?.quote).trim()))
+        .filter(Boolean)
+    : [];
+
+  let exitTerms = raw.exit_terms;
+  if (exitTerms && typeof exitTerms === 'object') {
+    const c = exitTerms.commencement_or_term || {};
+    const n = exitTerms.notice_period || {};
+    const b = exitTerms.service_bond || {};
+    const d = exitTerms.security_deposit || {};
+    exitTerms = {
+      commencement_or_term: {
+        stated: Boolean(c.stated),
+        start_date_iso: c.start_date_iso ?? null,
+        duration_months: typeof c.duration_months === 'number' ? c.duration_months : null,
+        lock_in_months: typeof c.lock_in_months === 'number' ? c.lock_in_months : null,
+        summary: str(c.summary, 'Not stated in contract') || 'Not stated in contract',
+        source_quote: str(c.source_quote, ''),
+      },
+      notice_period: {
+        stated: Boolean(n.stated),
+        employee_notice_days: typeof n.employee_notice_days === 'number' ? n.employee_notice_days : null,
+        employer_notice_days: typeof n.employer_notice_days === 'number' ? n.employer_notice_days : null,
+        buyout_note: str(n.buyout_note, ''),
+        summary: str(n.summary, 'Not stated in contract') || 'Not stated in contract',
+        source_quote: str(n.source_quote, ''),
+      },
+      service_bond: {
+        stated: Boolean(b.stated),
+        duration_months: typeof b.duration_months === 'number' ? b.duration_months : null,
+        amount_display: str(b.amount_display, 'Not stated in contract') || 'Not stated in contract',
+        numeric_amount: typeof b.numeric_amount === 'number' ? b.numeric_amount : null,
+        currency: b.currency ?? null,
+        summary: str(b.summary, 'Not stated in contract') || 'Not stated in contract',
+        source_quote: str(b.source_quote, ''),
+      },
+      security_deposit: {
+        stated: Boolean(d.stated),
+        amount_display: str(d.amount_display, 'Not stated in contract') || 'Not stated in contract',
+        numeric_amount: typeof d.numeric_amount === 'number' ? d.numeric_amount : null,
+        currency: d.currency ?? null,
+        forfeiture_or_deduction_rule: str(d.forfeiture_or_deduction_rule, 'Not stated in contract') || 'Not stated in contract',
+        source_quote: str(d.source_quote, ''),
+      },
+    };
+  }
+
+  const rawScore = Number(raw.overall_risk_score);
+  const clampedScore = Number.isFinite(rawScore) ? Math.max(0, Math.min(100, Math.round(rawScore))) : 50;
+
+  const allowedVerdicts = ['Safe to Sign', 'Review Carefully', 'High Risk — Negotiate First'];
+  const riskVerdict = allowedVerdicts.includes(raw.risk_verdict)
+    ? raw.risk_verdict
+    : clampedScore >= 65
+      ? 'High Risk — Negotiate First'
+      : clampedScore >= 31
+        ? 'Review Carefully'
+        : 'Safe to Sign';
+
+  return {
+    ...raw,
+    document_type: str(raw.document_type, 'Contract Document').trim() || 'Contract Document',
+    overall_risk_score: clampedScore,
+    risk_verdict: riskVerdict,
+    executive_summary: execSummary,
+    key_facts: keyFacts,
+    red_flags: redFlags,
+    missing_protections: missingProtections,
+    ...(exitTerms ? { exit_terms: exitTerms } : {}),
+    citations,
+  };
 }
 
 export async function translateAnalysisToHindi(analysis) {
@@ -175,7 +310,7 @@ export async function analyzeContractWithGemini(contractText, { includeHindi = f
     });
 
     const rawText = response.text;
-    const parsed = extractJsonPayload(rawText);
+    const parsed = normalizeGeminiPayload(extractJsonPayload(rawText));
     return analysisResponseSchema.parse(parsed);
   };
 
@@ -183,6 +318,7 @@ export async function analyzeContractWithGemini(contractText, { includeHindi = f
   try {
     validatedAnalysis = await runPrompt();
   } catch (firstErr) {
+    console.error('[ContractLens Gemini First Attempt Error]', firstErr?.status || '', firstErr?.message || firstErr);
     const upstream = mapGeminiUpstreamError(firstErr);
     if (upstream) throw upstream;
 
@@ -191,6 +327,9 @@ export async function analyzeContractWithGemini(contractText, { includeHindi = f
         'Ensure executive_summary has EXACTLY 4 items, exit_terms has all 4 keys, risk_verdict is one of the 3 allowed strings, and all required fields are present.'
       );
     } catch (secondErr) {
+      console.error('[ContractLens Gemini Retry Error]', secondErr?.status || '', secondErr?.message || secondErr);
+      const retryUpstream = mapGeminiUpstreamError(secondErr);
+      if (retryUpstream) throw retryUpstream;
       throw new AppError(
         'The AI model returned an invalid or incomplete structured analysis. Please try analyzing the contract again.',
         502,

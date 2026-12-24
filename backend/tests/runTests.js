@@ -13,7 +13,7 @@ import { createAnalyzeRouter } from '../src/routes/analyzeRoutes.js';
 import { createHistoryRouter } from '../src/routes/historyRoutes.js';
 import { verifyAndBuildCitations } from '../src/services/citationVerifier.js';
 import { createFirestoreService } from '../src/services/firestoreService.js';
-import { buildUntrustedContractPrompt } from '../src/services/geminiService.js';
+import { buildUntrustedContractPrompt, normalizeGeminiPayload } from '../src/services/geminiService.js';
 import { maskSensitivePii } from '../src/services/piiMasker.js';
 import { calculateWeightedRiskScore } from '../src/services/riskScorer.js';
 import { analysisResponseSchema } from '../src/validators/analysisSchema.js';
@@ -296,6 +296,38 @@ async function runTests() {
     const closingTags = wrapped.match(/<\/UNTRUSTED_CONTRACT_DOCUMENT/g) || [];
     assert.equal(closingTags.length, 1, 'Only the real outer closing tag may exist');
     assert.ok(wrapped.includes('[TAG-FILTERED]'));
+  });
+
+  // 4b. Gemini payload normalization handles floats, null optional fields, and extra summary bullets
+  await check('Gemini payload normalizer handles floats, nulls, and >4 bullets before Zod validation', async () => {
+    const normalized = normalizeGeminiPayload({
+      document_type: 'Offer Letter',
+      overall_risk_score: 74.6,
+      risk_verdict: 'High Risk — Negotiate First',
+      executive_summary: ['1', '2', '3', '4', '5'],
+      key_facts: [{ label: 'Parties', value: 'A & B', source_quote: null }],
+      red_flags: [],
+      missing_protections: ['Clear cap', ''],
+      exit_terms: {
+        commencement_or_term: { stated: false, summary: null, source_quote: null },
+        notice_period: { stated: false, buyout_note: null, summary: null, source_quote: null },
+        service_bond: { stated: false, amount_display: null, summary: null, source_quote: null },
+        security_deposit: {
+          stated: false,
+          amount_display: null,
+          forfeiture_or_deduction_rule: null,
+          source_quote: null,
+        },
+      },
+      citations: [null, 'Valid quote'],
+    });
+
+    const parsed = analysisResponseSchema.parse(normalized);
+    assert.equal(parsed.overall_risk_score, 75);
+    assert.equal(parsed.executive_summary.length, 4);
+    assert.equal(parsed.key_facts[0].source_quote, '');
+    assert.equal(parsed.exit_terms.notice_period.buyout_note, '');
+    assert.deepEqual(parsed.citations, ['Valid quote']);
   });
 
   // 5. Schema validation negative case

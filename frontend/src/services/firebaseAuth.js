@@ -22,6 +22,9 @@ let fatalAuthError = null;
 
 function formatFirebaseAuthError(err) {
   const code = err?.code || '';
+  if (code === 'auth/configuration-not-found') {
+    return 'Firebase Authentication has not been initialized for this project yet. Open Firebase Console → Authentication → click "Get started" → enable Anonymous sign-in.';
+  }
   if (code === 'auth/admin-restricted-operation' || code === 'auth/operation-not-allowed') {
     return 'Firebase Anonymous Authentication is disabled. Enable Anonymous sign-in in Firebase Console → Authentication → Sign-in method.';
   }
@@ -61,6 +64,7 @@ export async function ensureAnonymousUser() {
         const formatted = formatFirebaseAuthError(err);
         const code = err?.code || '';
         if (
+          code === 'auth/configuration-not-found' ||
           code === 'auth/admin-restricted-operation' ||
           code === 'auth/operation-not-allowed' ||
           code === 'auth/unauthorized-domain' ||
