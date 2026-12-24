@@ -52,12 +52,29 @@ export async function fetchSamples() {
   return parseResponse(res);
 }
 
-export async function analyzeUploadedFile({ file, title, analyzeWithoutSaving = false }) {
+export async function extractDocumentText({ file }) {
+  const formData = new FormData();
+  formData.append('file', file);
+
+  const res = await fetch(`${API_BASE_URL}/api/analyze/extract`, {
+    method: 'POST',
+    body: formData,
+  });
+  return parseResponse(res);
+}
+
+export async function analyzeUploadedFile({
+  file,
+  title,
+  analyzeWithoutSaving = false,
+  includeHindi = false,
+}) {
   const formData = new FormData();
   formData.append('file', file);
   if (title) formData.append('title', title);
   formData.append('analyzeWithoutSaving', String(analyzeWithoutSaving));
   formData.append('saveToHistory', String(!analyzeWithoutSaving));
+  formData.append('includeHindi', String(includeHindi));
 
   const headers = await buildAuthHeaders();
   const res = await fetch(`${API_BASE_URL}/api/analyze`, {
@@ -68,7 +85,12 @@ export async function analyzeUploadedFile({ file, title, analyzeWithoutSaving = 
   return parseResponse(res);
 }
 
-export async function analyzePastedText({ contractText, title, analyzeWithoutSaving = false }) {
+export async function analyzePastedText({
+  contractText,
+  title,
+  analyzeWithoutSaving = false,
+  includeHindi = false,
+}) {
   const headers = await buildAuthHeaders({ 'Content-Type': 'application/json' });
   const res = await fetch(`${API_BASE_URL}/api/analyze`, {
     method: 'POST',
@@ -78,12 +100,17 @@ export async function analyzePastedText({ contractText, title, analyzeWithoutSav
       title,
       analyzeWithoutSaving,
       saveToHistory: !analyzeWithoutSaving,
+      includeHindi,
     }),
   });
   return parseResponse(res);
 }
 
-export async function analyzeSampleContract({ sampleId, analyzeWithoutSaving = false }) {
+export async function analyzeSampleContract({
+  sampleId,
+  analyzeWithoutSaving = false,
+  includeHindi = false,
+}) {
   const headers = await buildAuthHeaders({ 'Content-Type': 'application/json' });
   const res = await fetch(`${API_BASE_URL}/api/analyze`, {
     method: 'POST',
@@ -92,6 +119,26 @@ export async function analyzeSampleContract({ sampleId, analyzeWithoutSaving = f
       sampleId,
       analyzeWithoutSaving,
       saveToHistory: !analyzeWithoutSaving,
+      includeHindi,
+    }),
+  });
+  return parseResponse(res);
+}
+
+export async function translateAnalysisToHindi(analysis) {
+  const res = await fetch(`${API_BASE_URL}/api/analyze/hindi`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      analysis: {
+        executive_summary: analysis.executive_summary,
+        red_flags: (analysis.red_flags || []).map((f) => ({
+          id: f.id,
+          clause_title: f.clause_title,
+          plain_english_risk: f.plain_english_risk,
+          negotiation_question: f.negotiation_question,
+        })),
+      },
     }),
   });
   return parseResponse(res);
@@ -114,7 +161,7 @@ export async function fetchHistoryItem(id) {
 }
 
 export async function saveHistoryItem(payload) {
-  const headers = await buildAuthHeaders({ 'Content-Type': 'application/json' });
+  const headers = await buildAuthHeaders({ 'Content-Type': 'application/json' },);
   const res = await fetch(`${API_BASE_URL}/api/history`, {
     method: 'POST',
     headers,

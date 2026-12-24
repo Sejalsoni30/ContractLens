@@ -58,8 +58,6 @@ export function locateVerbatimInContract(quote, contractText) {
     };
   }
 
-  // Tolerate spaces, line breaks, tabs, and smart-quote/dash typography differences,
-  // returning the exact raw slice and matched character positions in contractText.
   const regex = buildFlexibleQuoteRegex(trimmed);
   if (regex) {
     const match = contractText.match(regex);
@@ -152,6 +150,34 @@ export function verifyAndBuildCitations(analysis, contractText) {
     };
   });
 
+  let verifiedExitTerms;
+  if (analysis.exit_terms) {
+    const verifyExitField = (entry, label) => {
+      if (!entry) return entry;
+      const res = registerVerifiedCitation(entry.source_quote, `Exit Term: ${label}`);
+      return {
+        ...entry,
+        source_quote: res.verified ? res.quote : '',
+        quote_verified: res.verified,
+        verification_status: res.verificationStatus,
+        quote_position: res.position,
+      };
+    };
+
+    verifiedExitTerms = {
+      commencement_or_term: verifyExitField(
+        analysis.exit_terms.commencement_or_term,
+        'Term / Lock-in'
+      ),
+      notice_period: verifyExitField(analysis.exit_terms.notice_period, 'Notice Period'),
+      service_bond: verifyExitField(analysis.exit_terms.service_bond, 'Service Bond'),
+      security_deposit: verifyExitField(
+        analysis.exit_terms.security_deposit,
+        'Security Deposit / Dues'
+      ),
+    };
+  }
+
   for (const rawCit of analysis.citations || []) {
     const quoteStr = typeof rawCit === 'string' ? rawCit : rawCit?.quote || '';
     if (!quoteStr) continue;
@@ -194,6 +220,7 @@ export function verifyAndBuildCitations(analysis, contractText) {
       key_facts: verifiedKeyFacts,
       red_flags: verifiedRedFlags,
       missing_protections: analysis.missing_protections,
+      ...(verifiedExitTerms ? { exit_terms: verifiedExitTerms } : {}),
       citations,
     },
     verificationStats: {

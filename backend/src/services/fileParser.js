@@ -3,6 +3,9 @@ import path from 'node:path';
 import * as pdfjsLib from 'pdfjs-dist/legacy/build/pdf.mjs';
 import { config } from '../config/env.js';
 import { AppError } from '../middleware/errorHandler.js';
+import { ocrImageBuffer, ocrScannedPdfBuffer, verifyImageMagicBytes } from './ocrService.js';
+
+const IMAGE_EXTENSIONS = new Set(['.png', '.jpg', '.jpeg', '.webp']);
 
 function normalizeExtractedText(rawText) {
   return rawText
@@ -44,7 +47,9 @@ async function extractTextFromPdfBuffer(buffer) {
     );
   }
 
+  let pageCount = 0;
   try {
+    pageCount = pdfDoc.numPages;
     const pageTexts = [];
     for (let pageNum = 1; pageNum <= pdfDoc.numPages; pageNum += 1) {
       const page = await pdfDoc.getPage(pageNum);
@@ -91,14 +96,16 @@ async function extractTextFromPdfBuffer(buffer) {
       }
     }
 
-    return normalizeExtractedText(pageTexts.join('\n\n'));
+    return {
+      text: normalizeExtractedText(pageTexts.join('\n\n')),
+      pageCount,
+    };
   } finally {
     await pdfDoc.destroy().catch(() => {});
   }
 }
 
 function extractTextFromTxtBuffer(buffer) {
-  // Reject binary payloads masquerading as .txt (check for NUL bytes)
   if (buffer.includes(0)) {
     throw new AppError(
       'Invalid text file: binary content detected. Please upload a valid UTF-8 .txt file.',
@@ -150,20 +157,63 @@ export async function parseUploadedContractFile(file) {
     const buffer = await fs.readFile(file.path);
 
     let extractedText = '';
+    let sourceType = 'txt';
+    let extractionMethod = 'txt';
+    let ocrApplied = false;
+    let pageCount = 1;
+    let ocrConfidence = null;
+
     if (ext === '.pdf') {
-      extractedText = await extractTextFromPdfBuffer(buffer);
-      if (extractedText.length < 30) {
-        throw new AppError(
-          'No readable text could be extracted from this PDF. It appears to be a scanned or image-only PDF. Please use a text-based PDF or paste the contract text directly.',
-          422,
-          'SCANNED_OR_EMPTY_PDF'
-        );
+      sourceType = 'pdf';
+      const pdfRes = await extractTextFromPdfBuffer(buffer);
+      pageCount = pdfRes.pageCount;
+
+      if (pdfRes.text.length >= 30) {
+        extractedText = pdfRes.text;
+        extractionMethod = 'pdf-text';
+      } else {
+        // Scanned/image-only PDF: fall back to rendered page OCR
+        const ocrRes = await ocrScannedPdfBuffer(buffer);
+        extractedText = normalizeExtractedText(ocrRes.text);
+        extractionMethod = 'ocr-pdf';
+        ocrApplied = true;
+        ocrConfidence = ocrRes.confidence;
+        if (extractedText.length < 30) {
+          throw new AppError(
+            'No readable text could be extracted from this scanned PDF via OCR. Please upload a sharper scan or paste the contract text directly.',
+            422,
+            'SCANNED_OR_EMPTY_PDF'
+          );
+        }
       }
     } else if (ext === '.txt') {
+      sourceType = 'txt';
+      extractionMethod = 'txt';
       extractedText = extractTextFromTxtBuffer(buffer);
+    } else if (IMAGE_EXTENSIONS.has(ext)) {
+      if (!verifyImageMagicBytes(buffer, ext)) {
+        throw new AppError(
+          `Invalid image file: header bytes do not match ${ext}. Please upload a valid PNG, JPG, or WEBP photo.`,
+          400,
+          'INVALID_IMAGE_FILE'
+        );
+      }
+      sourceType = 'image';
+      extractionMethod = 'ocr-image';
+      ocrApplied = true;
+      const ocrRes = await ocrImageBuffer(buffer);
+      extractedText = normalizeExtractedText(ocrRes.text);
+      ocrConfidence = ocrRes.confidence;
+      if (extractedText.length < 30) {
+        throw new AppError(
+          'OCR could not extract enough readable contract text from this image. Please upload a clearer photo or paste the text directly.',
+          422,
+          'EMPTY_OCR_TEXT'
+        );
+      }
     } else {
       throw new AppError(
-        `Unsupported file type "${ext}". Only .pdf and .txt files are supported.`,
+        `Unsupported file type "${ext}". Supported formats: .pdf, .txt, .png, .jpg, .jpeg, .webp.`,
         415,
         'UNSUPPORTED_FILE_TYPE'
       );
@@ -173,7 +223,11 @@ export async function parseUploadedContractFile(file) {
 
     return {
       text: validatedText,
-      sourceType: ext === '.pdf' ? 'pdf' : 'txt',
+      sourceType,
+      extractionMethod,
+      ocrApplied,
+      pageCount,
+      ocrConfidence,
       originalFilename: path.basename(file.originalname || `contract${ext}`),
       fileSizeBytes: stat.size,
     };

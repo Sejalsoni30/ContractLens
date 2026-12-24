@@ -28,6 +28,7 @@ backend/uploads/
 backend/tmp/
 *.tmp
 *.log
+*.traineddata
 npm-debug.log*
 
 # Firebase service account credentials (never commit)

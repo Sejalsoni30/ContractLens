@@ -1,16 +1,35 @@
 import { Router } from 'express';
+import { z } from 'zod';
 import { getSampleContractById } from '../data/sampleContracts.js';
 import { optionalAuth } from '../middleware/auth.js';
 import { AppError } from '../middleware/errorHandler.js';
 import { handleOptionalFileUpload } from '../middleware/upload.js';
 import { parseUploadedContractFile, validateContractTextLength } from '../services/fileParser.js';
 import { getFirestoreStatus, saveAnalysisRecord } from '../services/firestoreService.js';
-import { analyzeContractWithGemini } from '../services/geminiService.js';
+import {
+  analyzeContractWithGemini,
+  translateAnalysisToHindi,
+} from '../services/geminiService.js';
 import { maskSensitivePii } from '../services/piiMasker.js';
+
+const hindiRequestSchema = z.object({
+  analysis: z.object({
+    executive_summary: z.array(z.string()).length(4),
+    red_flags: z.array(
+      z.object({
+        id: z.string(),
+        clause_title: z.string().optional(),
+        plain_english_risk: z.string(),
+        negotiation_question: z.string(),
+      })
+    ),
+  }),
+});
 
 export function createAnalyzeRouter({
   authMiddleware = optionalAuth,
   analyzeFn = analyzeContractWithGemini,
+  translateHindiFn = translateAnalysisToHindi,
   firestore = { getFirestoreStatus, saveAnalysisRecord },
 } = {}) {
   const router = Router();
@@ -45,16 +64,19 @@ export function createAnalyzeRouter({
         sourceType = 'paste';
       } else {
         throw new AppError(
-          'Provide a .pdf/.txt file upload, a sampleId, or pasted contractText.',
+          'Provide a .pdf/.txt/image file upload, a sampleId, or pasted contractText.',
           400,
           'MISSING_CONTRACT_INPUT'
         );
       }
 
+      const includeHindi =
+        req.body?.includeHindi === true || req.body?.includeHindi === 'true';
+
       // Mask Aadhaar, PAN, phone, and bank account numbers BEFORE sending to Gemini or saving
       const { maskedText, summary: piiMasking } = maskSensitivePii(rawContractText);
 
-      const { analysis, meta } = await analyzeFn(maskedText);
+      const { analysis, meta } = await analyzeFn(maskedText, { includeHindi });
       const enrichedMeta = {
         ...meta,
         piiMasking,
@@ -130,16 +152,43 @@ export function createAnalyzeRouter({
   router.post('/extract', handleOptionalFileUpload, async (req, res, next) => {
     try {
       if (!req.file) {
-        throw new AppError('Upload a .pdf or .txt file to extract text.', 400, 'NO_FILE');
+        throw new AppError(
+          'Upload a .pdf, .txt, .png, .jpg, .jpeg, or .webp file to extract text.',
+          400,
+          'NO_FILE'
+        );
       }
       const parsed = await parseUploadedContractFile(req.file);
       return res.json({
         filename: parsed.originalFilename,
         sourceType: parsed.sourceType,
+        extractionMethod: parsed.extractionMethod,
+        ocrApplied: parsed.ocrApplied,
+        pageCount: parsed.pageCount,
+        ocrConfidence: parsed.ocrConfidence,
         fileSizeBytes: parsed.fileSizeBytes,
         characterCount: parsed.text.length,
         text: parsed.text,
       });
+    } catch (err) {
+      return next(err);
+    }
+  });
+
+  router.post('/hindi', async (req, res, next) => {
+    try {
+      const parsed = hindiRequestSchema.safeParse(req.body);
+      if (!parsed.success) {
+        throw new AppError(
+          'Invalid analysis payload for Hindi explanation translation.',
+          400,
+          'INVALID_HINDI_PAYLOAD',
+          parsed.error.flatten()
+        );
+      }
+
+      const hindiExplanations = await translateHindiFn(parsed.data.analysis);
+      return res.json({ hindi_explanations: hindiExplanations });
     } catch (err) {
       return next(err);
     }

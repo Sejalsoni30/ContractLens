@@ -3,9 +3,11 @@ import fs from 'node:fs/promises';
 import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
+import { createCanvas } from '@napi-rs/canvas';
 import { PDFDocument, StandardFonts } from 'pdf-lib';
 
 import { createApp } from '../src/app.js';
+import { LABELLED_BENCHMARK } from '../src/data/labelledBenchmark.js';
 import { createAuthMiddleware } from '../src/middleware/auth.js';
 import { createAnalyzeRouter } from '../src/routes/analyzeRoutes.js';
 import { createHistoryRouter } from '../src/routes/historyRoutes.js';
@@ -15,6 +17,7 @@ import { buildUntrustedContractPrompt } from '../src/services/geminiService.js';
 import { maskSensitivePii } from '../src/services/piiMasker.js';
 import { calculateWeightedRiskScore } from '../src/services/riskScorer.js';
 import { analysisResponseSchema } from '../src/validators/analysisSchema.js';
+import { scoreSampleResult } from './evaluateSamples.js';
 
 async function buildSamplePdfBuffer(lines) {
   const pdfDoc = await PDFDocument.create();
@@ -27,6 +30,30 @@ async function buildSamplePdfBuffer(lines) {
     y -= 20;
   }
 
+  const bytes = await pdfDoc.save();
+  return Buffer.from(bytes);
+}
+
+function buildContractPngBuffer(lines) {
+  const canvas = createCanvas(1100, 320);
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.fillStyle = '#000000';
+  ctx.font = 'bold 28px sans-serif';
+  let y = 70;
+  for (const line of lines) {
+    ctx.fillText(line, 50, y);
+    y += 58;
+  }
+  return canvas.toBuffer('image/png');
+}
+
+async function buildScannedImageOnlyPdfBuffer(pngBuffer) {
+  const pdfDoc = await PDFDocument.create();
+  const pngImage = await pdfDoc.embedPng(pngBuffer);
+  const page = pdfDoc.addPage([600, 300]);
+  page.drawImage(pngImage, { x: 20, y: 60, width: 560, height: 180 });
   const bytes = await pdfDoc.save();
   return Buffer.from(bytes);
 }
@@ -561,6 +588,90 @@ async function runTests() {
       const tempDir = path.join(os.tmpdir(), 'contractlens-uploads');
       const remaining = await fs.readdir(tempDir).catch(() => []);
       assert.equal(remaining.length, 0);
+    });
+
+    await check('POST /api/analyze/extract runs real OCR on PNG photo and scanned image-only PDF', async () => {
+      const pngBuf = buildContractPngBuffer([
+        'OFFER OF EMPLOYMENT CONTRACT',
+        'Employee shall serve a bond of 24 months.',
+        'Monthly salary is INR 45000 payable monthly.',
+      ]);
+
+      const imgForm = new FormData();
+      imgForm.append('file', new Blob([pngBuf], { type: 'image/png' }), 'scan-photo.png');
+      const imgRes = await fetch(`${baseUrl}/api/analyze/extract`, { method: 'POST', body: imgForm });
+      assert.equal(imgRes.status, 200);
+      const imgData = await imgRes.json();
+      assert.equal(imgData.sourceType, 'image');
+      assert.equal(imgData.extractionMethod, 'ocr-image');
+      assert.equal(imgData.ocrApplied, true);
+      assert.match(imgData.text, /EMPLOYMENT|CONTRACT|salary|bond/i);
+
+      const scannedPdfBuf = await buildScannedImageOnlyPdfBuffer(pngBuf);
+      const pdfForm = new FormData();
+      pdfForm.append('file', new Blob([scannedPdfBuf], { type: 'application/pdf' }), 'scanned-doc.pdf');
+      const pdfRes = await fetch(`${baseUrl}/api/analyze/extract`, { method: 'POST', body: pdfForm });
+      assert.equal(pdfRes.status, 200);
+      const pdfData = await pdfRes.json();
+      assert.equal(pdfData.sourceType, 'pdf');
+      assert.equal(pdfData.extractionMethod, 'ocr-pdf');
+      assert.equal(pdfData.ocrApplied, true);
+      assert.match(pdfData.text, /EMPLOYMENT|CONTRACT|salary|bond/i);
+
+      const tempDir = path.join(os.tmpdir(), 'contractlens-uploads');
+      const remaining = await fs.readdir(tempDir).catch(() => []);
+      assert.equal(remaining.length, 0);
+    });
+
+    await check('POST /api/analyze/extract rejects fake PNG masquerading as image', async () => {
+      const badPngForm = new FormData();
+      badPngForm.append('file', new Blob(['not a real png file'], { type: 'image/png' }), 'fake.png');
+      const res = await fetch(`${baseUrl}/api/analyze/extract`, { method: 'POST', body: badPngForm });
+      assert.equal(res.status, 400);
+    });
+
+    await check('Evaluation scorer computes caught clauses, false alarms, and quote match rate', async () => {
+      const sweBenchmark = LABELLED_BENCHMARK.find((b) => b.sampleId === 'fresher-swe-offer');
+      const result = scoreSampleResult(
+        {
+          red_flags: [
+            {
+              id: 'RF-1',
+              clause_title: '24-Month Service Bond',
+              severity: 'High',
+              category: 'Service Bond',
+              verbatim_quote: 'minimum lock-in period of twenty-four (24) months',
+              plain_english_risk: 'Bond penalty applies.',
+              quote_verified: true,
+            },
+            {
+              id: 'RF-2',
+              clause_title: 'Extra False Alarm',
+              severity: 'Low',
+              category: 'Formatting',
+              verbatim_quote: '',
+              plain_english_risk: 'Minor formatting note.',
+              quote_verified: false,
+            },
+          ],
+          key_facts: [{ label: 'Parties', value: 'A & B', source_quote: 'ApexCloud', quote_verified: true }],
+        },
+        '',
+        sweBenchmark.expectedRiskyClauses
+      );
+      assert.equal(result.caughtCount, 1);
+      assert.equal(result.falseAlarmsCount, 1);
+      assert.equal(result.verifiedQuotes, 2);
+      assert.equal(result.totalCheckedQuotes, 3);
+    });
+
+    await check('POST /api/analyze/hindi validates payload cleanly', async () => {
+      const badRes = await fetch(`${baseUrl}/api/analyze/hindi`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ analysis: { executive_summary: ['too short'], red_flags: [] } }),
+      });
+      assert.equal(badRes.status, 400);
     });
 
     await check('CORS headers allow configured frontend origin and block unknown origin', async () => {

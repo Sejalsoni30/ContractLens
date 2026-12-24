@@ -5,6 +5,7 @@ import { CompareView } from './components/CompareView.jsx';
 import { FooterDisclaimer } from './components/FooterDisclaimer.jsx';
 import { HistoryView } from './components/HistoryView.jsx';
 import { Navbar } from './components/Navbar.jsx';
+import { OfferCompareView } from './components/OfferCompareView.jsx';
 import { PrintReportView } from './components/PrintReportView.jsx';
 import { UploadWorkspace } from './components/UploadWorkspace.jsx';
 import { SAMPLE_CONTRACTS } from './data/sampleContracts.js';
@@ -56,9 +57,7 @@ export default function App() {
 
   useEffect(() => {
     const unsubscribe = subscribeToAuthState(setAuthState);
-    ensureAnonymousUser().catch(() => {
-      // Error surfaced cleanly via authState
-    });
+    ensureAnonymousUser().catch(() => {});
     return () => unsubscribe();
   }, []);
 
@@ -68,9 +67,7 @@ export default function App() {
       .then((data) => {
         if (mounted) setHealth(data);
       })
-      .catch(() => {
-        // Backend might be offline or waking up; UI degrades gracefully
-      });
+      .catch(() => {});
 
     fetchSamples()
       .then((data) => {
@@ -78,9 +75,7 @@ export default function App() {
           setSamples(data.samples);
         }
       })
-      .catch(() => {
-        // Use local bundled sample metadata cleanly
-      });
+      .catch(() => {});
 
     return () => {
       mounted = false;
@@ -106,20 +101,20 @@ export default function App() {
     }
   };
 
-  const handleAnalyzeFile = ({ file, title, analyzeWithoutSaving }) =>
+  const handleAnalyzeFile = ({ file, title, analyzeWithoutSaving, includeHindi }) =>
     runAnalysis(title || file.name, () =>
-      analyzeUploadedFile({ file, title, analyzeWithoutSaving })
+      analyzeUploadedFile({ file, title, analyzeWithoutSaving, includeHindi })
     );
 
-  const handleAnalyzeText = ({ contractText, title, analyzeWithoutSaving }) =>
+  const handleAnalyzeText = ({ contractText, title, analyzeWithoutSaving, includeHindi }) =>
     runAnalysis(title || 'Pasted Contract Text', () =>
-      analyzePastedText({ contractText, title, analyzeWithoutSaving })
+      analyzePastedText({ contractText, title, analyzeWithoutSaving, includeHindi })
     );
 
-  const handleAnalyzeSample = ({ sampleId, analyzeWithoutSaving }) => {
+  const handleAnalyzeSample = ({ sampleId, analyzeWithoutSaving, includeHindi }) => {
     const sample = samples.find((s) => s.id === sampleId);
     return runAnalysis(`${sample?.title || 'Sample Contract'} (Fictional Demo)`, () =>
-      analyzeSampleContract({ sampleId, analyzeWithoutSaving })
+      analyzeSampleContract({ sampleId, analyzeWithoutSaving, includeHindi })
     );
   };
 
@@ -150,6 +145,9 @@ export default function App() {
                 onUpdatePersistence={(persistence) =>
                   setActiveRecord((prev) => (prev ? { ...prev, persistence } : prev))
                 }
+                onUpdateAnalysis={(analysis) =>
+                  setActiveRecord((prev) => (prev ? { ...prev, analysis } : prev))
+                }
                 onNewAnalysis={() => {
                   setActiveRecord(null);
                   setErrorMessage('');
@@ -170,6 +168,14 @@ export default function App() {
               />
             )}
           </>
+        )}
+
+        {activeView === 'compare-offers' && (
+          <OfferCompareView
+            activeRecord={activeRecord}
+            samples={samples}
+            authState={authState}
+          />
         )}
 
         {activeView === 'compare' && (
@@ -194,7 +200,6 @@ export default function App() {
 
       <FooterDisclaimer />
 
-      {/* Dedicated print-only report rendered cleanly during window.print() */}
       <PrintReportView record={activeRecord} />
     </div>
   );

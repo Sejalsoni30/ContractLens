@@ -1,4 +1,13 @@
-import { FileSearch, GitCompare, History, Moon, ShieldCheck, Sun, UserCheck } from 'lucide-react';
+import {
+  ArrowLeftRight,
+  FileSearch,
+  GitCompare,
+  History,
+  Moon,
+  ShieldCheck,
+  Sun,
+  UserCheck,
+} from 'lucide-react';
 
 export function Navbar({
   activeView,
@@ -11,7 +20,8 @@ export function Navbar({
 }) {
   const navItems = [
     { id: 'analyze', label: hasResult ? 'Workspace' : 'Analyze', icon: FileSearch },
-    { id: 'compare', label: 'Benchmark / Model Notes', icon: GitCompare },
+    { id: 'compare-offers', label: 'Compare Offers', icon: ArrowLeftRight },
+    { id: 'compare', label: 'Benchmark', icon: GitCompare },
     { id: 'history', label: 'History', icon: History },
   ];
 
@@ -51,21 +61,21 @@ export function Navbar({
                 key={item.id}
                 type="button"
                 onClick={() => onNavigate(item.id)}
-                className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-all ${
+                className={`flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-medium transition-all sm:px-3 ${
                   isActive
                     ? 'bg-white text-zinc-900 shadow-xs dark:bg-zinc-800 dark:text-zinc-50'
                     : 'text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100'
                 }`}
               >
                 <Icon className="h-3.5 w-3.5" />
-                <span className="hidden sm:inline">{item.label}</span>
+                <span className="hidden md:inline">{item.label}</span>
               </button>
             );
           })}
         </nav>
 
         <div className="flex items-center gap-2">
-          <div className="hidden items-center gap-1.5 md:flex">
+          <div className="hidden items-center gap-1.5 lg:flex">
             {signedIn && (
               <span
                 title={`Firebase Anonymous Session UID: ${authState.uid}`}

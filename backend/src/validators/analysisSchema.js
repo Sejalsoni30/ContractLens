@@ -49,6 +49,69 @@ export const citationItemSchema = z.object({
   end_index: z.number().int().positive().optional(),
 });
 
+export const exitTermsSchema = z
+  .object({
+    commencement_or_term: z.object({
+      stated: z.boolean(),
+      start_date_iso: z.string().nullable().optional(),
+      duration_months: z.number().nullable().optional(),
+      lock_in_months: z.number().nullable().optional(),
+      summary: z.string(),
+      source_quote: z.string(),
+      quote_verified: z.boolean().optional(),
+      verification_status: z.enum(['Verified', 'Unverified']).optional(),
+      quote_position: quotePositionSchema,
+    }),
+    notice_period: z.object({
+      stated: z.boolean(),
+      employee_notice_days: z.number().nullable().optional(),
+      employer_notice_days: z.number().nullable().optional(),
+      buyout_note: z.string(),
+      summary: z.string(),
+      source_quote: z.string(),
+      quote_verified: z.boolean().optional(),
+      verification_status: z.enum(['Verified', 'Unverified']).optional(),
+      quote_position: quotePositionSchema,
+    }),
+    service_bond: z.object({
+      stated: z.boolean(),
+      duration_months: z.number().nullable().optional(),
+      amount_display: z.string(),
+      numeric_amount: z.number().nullable().optional(),
+      currency: z.string().nullable().optional(),
+      summary: z.string(),
+      source_quote: z.string(),
+      quote_verified: z.boolean().optional(),
+      verification_status: z.enum(['Verified', 'Unverified']).optional(),
+      quote_position: quotePositionSchema,
+    }),
+    security_deposit: z.object({
+      stated: z.boolean(),
+      amount_display: z.string(),
+      numeric_amount: z.number().nullable().optional(),
+      currency: z.string().nullable().optional(),
+      forfeiture_or_deduction_rule: z.string(),
+      source_quote: z.string(),
+      quote_verified: z.boolean().optional(),
+      verification_status: z.enum(['Verified', 'Unverified']).optional(),
+      quote_position: quotePositionSchema,
+    }),
+  })
+  .optional();
+
+export const hindiExplanationsSchema = z
+  .object({
+    executive_summary: z.array(z.string().min(1)).length(4),
+    red_flags: z.array(
+      z.object({
+        id: z.string().min(1),
+        plain_hindi_risk: z.string().min(1),
+        hindi_negotiation_question: z.string().min(1),
+      })
+    ),
+  })
+  .optional();
+
 export const scoreBreakdownSchema = z
   .object({
     methodology: z.string(),
@@ -85,6 +148,8 @@ export const analysisResponseSchema = z.object({
   red_flags: z.array(redFlagSchema),
   missing_protections: z.array(z.string().min(1)),
   citations: z.array(z.union([citationItemSchema, z.string()])),
+  exit_terms: exitTermsSchema,
+  hindi_explanations: hindiExplanationsSchema,
   score_breakdown: scoreBreakdownSchema,
 });
 
@@ -133,8 +198,6 @@ export const GEMINI_RESPONSE_SCHEMA = {
         },
         required: ['label', 'value', 'source_quote'],
       },
-      description:
-        'Structured facts covering parties, role or scope, duration, compensation or rent, notice period, termination rules, bond or penalty, and IP or confidentiality.',
     },
     red_flags: {
       type: Type.ARRAY,
@@ -189,6 +252,62 @@ export const GEMINI_RESPONSE_SCHEMA = {
       description:
         'Potentially relevant protections that appear to be absent from the contract, phrased cautiously without claiming they are legally mandatory.',
     },
+    exit_terms: {
+      type: Type.OBJECT,
+      description: 'Strictly stated terms related to leaving/terminating early; set stated=false and source_quote="" if absent.',
+      properties: {
+        commencement_or_term: {
+          type: Type.OBJECT,
+          properties: {
+            stated: { type: Type.BOOLEAN },
+            start_date_iso: { type: Type.STRING, nullable: true },
+            duration_months: { type: Type.NUMBER, nullable: true },
+            lock_in_months: { type: Type.NUMBER, nullable: true },
+            summary: { type: Type.STRING },
+            source_quote: { type: Type.STRING },
+          },
+          required: ['stated', 'summary', 'source_quote'],
+        },
+        notice_period: {
+          type: Type.OBJECT,
+          properties: {
+            stated: { type: Type.BOOLEAN },
+            employee_notice_days: { type: Type.NUMBER, nullable: true },
+            employer_notice_days: { type: Type.NUMBER, nullable: true },
+            buyout_note: { type: Type.STRING },
+            summary: { type: Type.STRING },
+            source_quote: { type: Type.STRING },
+          },
+          required: ['stated', 'buyout_note', 'summary', 'source_quote'],
+        },
+        service_bond: {
+          type: Type.OBJECT,
+          properties: {
+            stated: { type: Type.BOOLEAN },
+            duration_months: { type: Type.NUMBER, nullable: true },
+            amount_display: { type: Type.STRING },
+            numeric_amount: { type: Type.NUMBER, nullable: true },
+            currency: { type: Type.STRING, nullable: true },
+            summary: { type: Type.STRING },
+            source_quote: { type: Type.STRING },
+          },
+          required: ['stated', 'amount_display', 'summary', 'source_quote'],
+        },
+        security_deposit: {
+          type: Type.OBJECT,
+          properties: {
+            stated: { type: Type.BOOLEAN },
+            amount_display: { type: Type.STRING },
+            numeric_amount: { type: Type.NUMBER, nullable: true },
+            currency: { type: Type.STRING, nullable: true },
+            forfeiture_or_deduction_rule: { type: Type.STRING },
+            source_quote: { type: Type.STRING },
+          },
+          required: ['stated', 'amount_display', 'forfeiture_or_deduction_rule', 'source_quote'],
+        },
+      },
+      required: ['commencement_or_term', 'notice_period', 'service_bond', 'security_deposit'],
+    },
     citations: {
       type: Type.ARRAY,
       items: { type: Type.STRING },
@@ -203,6 +322,39 @@ export const GEMINI_RESPONSE_SCHEMA = {
     'key_facts',
     'red_flags',
     'missing_protections',
+    'exit_terms',
     'citations',
   ],
+};
+
+export const HINDI_TRANSLATION_SCHEMA = {
+  type: Type.OBJECT,
+  properties: {
+    executive_summary: {
+      type: Type.ARRAY,
+      minItems: 4,
+      maxItems: 4,
+      items: { type: Type.STRING },
+      description: 'Exact 4-bullet executive summary translated into clear plain Hindi (Devanagari script).',
+    },
+    red_flags: {
+      type: Type.ARRAY,
+      items: {
+        type: Type.OBJECT,
+        properties: {
+          id: { type: Type.STRING, description: 'Exact matching red flag id (e.g., RF-1).' },
+          plain_hindi_risk: {
+            type: Type.STRING,
+            description: 'Plain Hindi (Devanagari) explanation of the risk, never claiming definite legality/illegality.',
+          },
+          hindi_negotiation_question: {
+            type: Type.STRING,
+            description: 'Polite, practical negotiation question in plain Hindi (Devanagari).',
+          },
+        },
+        required: ['id', 'plain_hindi_risk', 'hindi_negotiation_question'],
+      },
+    },
+  },
+  required: ['executive_summary', 'red_flags'],
 };

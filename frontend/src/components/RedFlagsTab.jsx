@@ -20,6 +20,8 @@ const SEVERITY_STYLES = {
 
 export function RedFlagsTab({
   redFlags = [],
+  hindiRedFlags = [],
+  explanationLang = 'en',
   severityFilter,
   onChangeSeverityFilter,
   onLocateQuote,
@@ -31,6 +33,10 @@ export function RedFlagsTab({
     return firstHigh ? new Set([firstHigh.id]) : new Set();
   });
   const [copiedId, setCopiedId] = useState(null);
+
+  const hindiById = new Map((hindiRedFlags || []).map((item) => [item.id, item]));
+  const showEnglish = explanationLang === 'en' || explanationLang === 'bilingual';
+  const showHindi = explanationLang === 'hi' || explanationLang === 'bilingual';
 
   const toggleExpand = (id) => {
     setExpandedIds((prev) => {
@@ -117,6 +123,7 @@ export function RedFlagsTab({
             const isSelectedForEmail = selectedFlagIds.has(flag.id);
             const isUnverified =
               flag.verification_status === 'Unverified' || flag.quote_verified === false;
+            const hindiEntry = hindiById.get(flag.id);
 
             return (
               <div
@@ -179,13 +186,13 @@ export function RedFlagsTab({
                       className="overflow-hidden border-t border-zinc-100 dark:border-zinc-800/80"
                     >
                       <div className="space-y-3.5 p-3.5 pt-3 text-xs">
-                        {/* Verbatim Quote (or Unverified removal notice) */}
+                        {/* Original Verbatim Quote — ALWAYS kept unchanged in original language */}
                         {!isUnverified && flag.verbatim_quote ? (
                           <div className="rounded-lg border border-zinc-200/80 bg-zinc-50 p-3 dark:border-zinc-800 dark:bg-zinc-950/60">
                             <div className="mb-1.5 flex items-center justify-between gap-2">
                               <span className="flex items-center gap-1 text-[11px] font-semibold text-zinc-600 dark:text-zinc-400">
                                 <MessageSquareQuote className="h-3.5 w-3.5" />
-                                Verified Verbatim Quote
+                                Original Verbatim Quote (Unchanged)
                               </span>
                               <button
                                 type="button"
@@ -213,25 +220,43 @@ export function RedFlagsTab({
                           </div>
                         )}
 
-                        {/* Plain-English Risk */}
-                        <div>
+                        {/* Plain-English / Hindi Risk */}
+                        <div className="space-y-1.5">
                           <p className="font-semibold text-zinc-800 dark:text-zinc-200">
-                            What this means for you
+                            {explanationLang === 'hi'
+                              ? 'सरल हिंदी में जोखिम (What this means for you)'
+                              : 'What this means for you'}
                           </p>
-                          <p className="mt-1 leading-relaxed text-zinc-600 dark:text-zinc-400">
-                            {flag.plain_english_risk}
-                          </p>
+                          {showEnglish && (
+                            <p className="leading-relaxed text-zinc-600 dark:text-zinc-400">
+                              {flag.plain_english_risk}
+                            </p>
+                          )}
+                          {showHindi && hindiEntry?.plain_hindi_risk && (
+                            <p className="leading-relaxed text-indigo-900 dark:text-indigo-200">
+                              {hindiEntry.plain_hindi_risk}
+                            </p>
+                          )}
                         </div>
 
                         {/* Negotiation Question */}
-                        <div className="rounded-lg border border-sky-200/70 bg-sky-50/50 p-3 dark:border-sky-900/40 dark:bg-sky-950/20">
+                        <div className="space-y-1.5 rounded-lg border border-sky-200/70 bg-sky-50/50 p-3 dark:border-sky-900/40 dark:bg-sky-950/20">
                           <p className="flex items-center gap-1 font-semibold text-sky-900 dark:text-sky-200">
                             <Sparkles className="h-3.5 w-3.5" />
-                            Practical Negotiation Question
+                            {explanationLang === 'hi'
+                              ? 'बातचीत के लिए सवाल (Negotiation Question)'
+                              : 'Practical Negotiation Question'}
                           </p>
-                          <p className="mt-1 leading-relaxed text-sky-800 dark:text-sky-300">
-                            {flag.negotiation_question}
-                          </p>
+                          {showEnglish && (
+                            <p className="leading-relaxed text-sky-800 dark:text-sky-300">
+                              {flag.negotiation_question}
+                            </p>
+                          )}
+                          {showHindi && hindiEntry?.hindi_negotiation_question && (
+                            <p className="leading-relaxed text-sky-950 dark:text-sky-100">
+                              {hindiEntry.hindi_negotiation_question}
+                            </p>
+                          )}
                         </div>
 
                         {/* Safer Rewrite */}

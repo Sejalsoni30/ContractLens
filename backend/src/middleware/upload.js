@@ -9,12 +9,16 @@ import { AppError } from './errorHandler.js';
 const TEMP_UPLOAD_DIR = path.join(os.tmpdir(), 'contractlens-uploads');
 fs.mkdirSync(TEMP_UPLOAD_DIR, { recursive: true });
 
-const ALLOWED_EXTENSIONS = new Set(['.pdf', '.txt']);
+export const ALLOWED_EXTENSIONS = new Set(['.pdf', '.txt', '.png', '.jpg', '.jpeg', '.webp']);
 const ALLOWED_MIME_TYPES = new Set([
   'application/pdf',
   'application/x-pdf',
   'text/plain',
-  'application/octet-stream', // Some clients send generic octet-stream; verified via magic bytes & extension
+  'image/png',
+  'image/jpeg',
+  'image/jpg',
+  'image/webp',
+  'application/octet-stream',
 ]);
 
 const storage = multer.diskStorage({
@@ -37,7 +41,7 @@ function fileFilter(_req, file, cb) {
   if (!ALLOWED_EXTENSIONS.has(ext)) {
     return cb(
       new AppError(
-        `Unsupported file extension "${ext || 'unknown'}". Only .pdf and .txt files are accepted.`,
+        `Unsupported file extension "${ext || 'unknown'}". Accepted formats: .pdf, .txt, .png, .jpg, .jpeg, .webp.`,
         415,
         'UNSUPPORTED_FILE_TYPE'
       )
@@ -47,7 +51,7 @@ function fileFilter(_req, file, cb) {
   if (mime && !ALLOWED_MIME_TYPES.has(mime)) {
     return cb(
       new AppError(
-        `Unsupported file MIME type "${mime}". Only PDF and plain text (.txt) files are accepted.`,
+        `Unsupported file MIME type "${mime}". Accepted formats: PDF, TXT, PNG, JPG, and WEBP.`,
         415,
         'UNSUPPORTED_MIME_TYPE'
       )
@@ -63,7 +67,7 @@ const uploadMiddleware = multer({
   limits: {
     fileSize: config.maxFileSizeBytes,
     files: 1,
-    fields: 10,
+    fields: 12,
   },
 }).single('file');
 

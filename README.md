@@ -28,37 +28,38 @@ Students, fresh graduates, freelancers, and tenants frequently sign dense offer 
 | Without ContractLens | With ContractLens |
 | --- | --- |
 | **Hidden traps go unnoticed** — 2-year service bonds, unpaid overtime, 18-month non-competes, uncapped revisions, personal-time IP capture, and 6-month deposit deduction traps. | **Instant structured risk intelligence** — Animated `0–100` risk score, severity-ranked red flags (`High` / `Medium` / `Low`), plain-English impact, and missing-safeguard checklists. |
-| **AI summaries can hallucinate quotes** — Generic chatbots often paraphrase clauses inside quotation marks or invent missing terms. | **Zero-Hallucination Citation Grounding** — [`citationVerifier.js`](backend/src/services/citationVerifier.js) checks every extracted quote directly against the source document text, resolves exact substrings, flags unverified excerpts, and labels absent clauses `"Not stated in contract"`. |
-| **No clear path from review to action** — Knowing a clause is risky still leaves signers unsure what to ask or propose back. | **Click-to-audit & ready-to-send negotiation** — Clicking any citation scrolls and highlights the exact passage in the contract, alongside balanced counter-clause rewrites and a one-click negotiation email draft. |
+| **AI summaries can hallucinate quotes** — Generic chatbots often paraphrase clauses inside quotation marks or invent missing terms. | **Zero-Hallucination Citation Grounding** — [`citationVerifier.js`](backend/src/services/citationVerifier.js) checks every quote across spaces and line breaks, removes unverified quotes (marking claims `"Unverified"`), and highlights using exact matched character offsets. |
+| **Sensitive IDs & vague scores** — Raw contracts often expose Aadhaar, PAN, phone, or bank details, while opaque AI scores hide why a contract is risky. | **Privacy Masking & Deterministic Scoring** — [`piiMasker.js`](backend/src/services/piiMasker.js) masks PII before Gemini/Firestore, [`riskScorer.js`](backend/src/services/riskScorer.js) computes scores from documented clause weights, and **"Analyze without saving"** avoids persistence. |
+| **No clear path from review to action** — Knowing a clause is risky still leaves signers unsure what leaving costs or what to ask back. | **Exit Calculator, Offer Compare & Hindi Support** — Interactive **"What if I leave?"** calculator, side-by-side offer letter comparison, **English / हिंदी** explanations keeping original quotes unchanged, and negotiation email drafting. |
 
 ---
 
 ## Core Features
 
-### 📄 Input & Demo Mode
-- **Multi-Format Upload & Paste:** Accepts text-based `.pdf` and `.txt` uploads or raw pasted text, enforced with configurable file size (`MAX_FILE_SIZE_MB`) and character limits (`MAX_CONTRACT_CHARS`).
-- **Hardened File Parsing:** Validates file extensions and MIME types via `multer` v2, checks `%PDF-` magic headers and NUL-byte binary payloads, extracts text cleanly with `pdfjs-dist`, and deletes temporary files immediately in a `finally` block.
+### 📄 Input, OCR & Demo Mode
+- **Multi-Format Upload & Paste:** Accepts text-based `.pdf`, `.txt`, and scanned PDFs or photos (`.png`, `.jpg`, `.jpeg`, `.webp`) up to `MAX_FILE_SIZE_MB`, plus raw pasted text.
+- **OCR with Pre-Analysis Review:** Automatically runs `tesseract.js` OCR (rendering scanned PDF pages via `@napi-rs/canvas` + `pdfjs-dist`) and lets users inspect and edit extracted text before running analysis.
+- **Hardened File Parsing:** Validates extensions, MIME types, `%PDF-` / PNG / JPEG / WebP magic bytes, and binary payloads, deleting temporary files immediately in a `finally` block.
 - **One-Click Fictional Demo Contracts:** Test end-to-end without uploading a file using three realistic illustrative samples:
   1. **Fresher Software Engineer Offer Letter** — 2-year service bond (`₹2,50,000`), 18-month pan-India non-compete, unpaid overtime, personal-device IP assignment.
   2. **Freelance Web Development Agreement** — Uncapped revisions, broad background IP transfer, Net-60 subjective sign-off, zero kill fee.
   3. **Residential Rental Agreement** — 10% automatic annual rent escalation, 6-month security deposit deduction traps, unannounced landlord entry.
 
-### 🧠 AI Risk Intelligence
-- **Schema-Enforced Gemini Output:** Uses `@google/genai` with `responseSchema` (`GEMINI_MODEL=gemini-2.5-flash`) and validates every payload with Zod (`analysisSchema.js`).
-- **Executive Summary & Risk Gauge:** Animated `0–100` risk gauge, verdict badge (`Safe to Sign`, `Review Carefully`, `High Risk — Negotiate First`), and **exact 4-bullet** plain-English summary.
-- **8-Category Key Facts:** Extracts *Parties*, *Role or Scope*, *Duration*, *Compensation or Rent*, *Notice Period*, *Termination Rules*, *Bond or Penalty*, and *IP or Confidentiality* with *Copy All*.
-- **Missing Protections Checklist:** Surfaces potentially relevant safeguards absent from the draft while explicitly noting that omission does not imply a legal requirement.
+### 🧠 AI Risk Intelligence & Grounding
+- **Schema-Enforced Gemini Output + Untrusted Framing:** Uses `@google/genai` with `responseSchema` (`GEMINI_MODEL=gemini-2.5-flash`), Zod validation, and nonce-tagged `<UNTRUSTED_CONTRACT_DOCUMENT>` prompt isolation.
+- **Deterministic Risk Score Breakdown:** [`riskScorer.js`](backend/src/services/riskScorer.js) computes scores in code from documented severity weights (`High: 18`, `Medium: 10`, `Low: 4`) × clause category multipliers (`1.0x–1.4x`), plus a transparent UI breakdown table.
+- **Exact Verbatim Verification & Legal Nuance:** Tolerates spaces/line breaks, removes unverified quotes (marking the claim `"Unverified"`), never claims a clause is definitely legal/illegal, and explains India Section 27 Contract Act vs. service-bond enforceability nuances while recommending a lawyer.
+- **Plain-English & हिंदी (Hindi) Explanations:** View summaries and clause explanations in English, Devanagari Hindi, or bilingual mode while keeping all original contract quotes unchanged.
 
-### 🔍 Audit & Negotiation UX
-- **Split-Screen Citation Highlighting:** Selecting any red flag, key fact, or numbered citation scrolls smoothly to and highlights the exact verbatim passage in the source document viewer.
-- **Negotiation Email Generator:** Composes a polite, editable email incorporating user-selected issues, practical questions, and safer counter-clause rewrites.
-- **Benchmark / Model Notes (Compare Mode):** Side-by-side comparison workspace where users paste external AI outputs to compare citation density, structured fact count, and observed response timing without implying accuracy verification.
-- **One-Click Exports & Themes:** Download formatted Markdown (`.md`) reports, print/save clean PDFs via `window.print()`, and switch seamlessly between Linear/Notion-inspired Light and Dark themes.
+### 🔍 Decision, Audit & Negotiation UX
+- **"What if I leave?" Exit Calculator:** Pick an exit date (and optional start date) to evaluate notice period, bond amount, and deposit at risk linked to verified source clauses—explicitly flagging missing/unclear terms instead of guessing.
+- **Compare Two Offer Letters Side by Side:** Compare two offers across **Pay**, **Service Bond**, **Notice Period**, **Non-Compete**, and **IP Assignment**, alongside the existing **Benchmark / Model Notes** comparison view.
+- **Position-Based Citation Highlighting & Exports:** Click any verified quote to highlight its exact `[start, end]` character range in the contract viewer, generate a negotiation email, export `.md`, or print/save PDF via `window.print()`.
 
-### 🔒 Persistence & Security
-- **Server-Only Firebase Firestore History:** Persists text and validated analysis JSON (`contract_analyses` collection) via `firebase-admin` — never stores uploaded binary files or exposes credentials to the client.
-- **Graceful Degradation:** Returns clear `503` diagnostics when `GEMINI_API_KEY` or Firebase Admin credentials are unconfigured, keeping the rest of the workspace and demo explorer intact.
-- **API Hardening:** Uses `helmet`, configurable `cors` origin allowlists, randomized temp filenames in `os.tmpdir()/contractlens-uploads`, and zero client-side secrets.
+### 🔒 Privacy, Auth & Security
+- **Firebase Anonymous Auth & Per-User Isolation:** Users sign in anonymously on the client (`firebase/auth`); backend [`auth.js`](backend/src/middleware/auth.js) verifies the ID token and restricts listing, opening, and deleting to `ownerUid` (legacy ownerless records are hidden).
+- **Automatic PII Masking & Ephemeral Mode:** Masks Aadhaar, PAN, phone, and bank account numbers before sending text to Gemini or Firestore, plus an **"Analyze without saving"** toggle.
+- **Graceful Degradation:** Returns clear `401` / `503` diagnostics when auth, Gemini, or Firestore credentials are unconfigured without breaking the workspace.
 
 ---
 
@@ -108,13 +109,14 @@ Students, fresh graduates, freelancers, and tenants frequently sign dense offer 
 
 ```mermaid
 flowchart LR
-    U["User Browser (React 19 + Vite + Tailwind)"] -->|HTTPS REST / Multipart Upload| API["Express API (Render)"]
-    API -->|Validate & Parse .pdf / .txt + Temp Cleanup| PARSER["Multer v2 + pdfjs-dist"]
-    PARSER -->|Validated Contract Text| GEMINI["Google Gemini API (@google/genai)"]
-    GEMINI -->|Structured JSON Schema Output| VERIFIER["Zod + Verbatim Citation Verifier"]
-    VERIFIER -->|Verified Analysis JSON| API
-    API -->|Admin SDK Read / Write / Delete| FIRESTORE[("Firebase Admin SDK / Firestore (contract_analyses)")]
-    API -->|JSON Report & History| U
+    U["User Browser (React 19 + Firebase Anon Auth)"] -->|Bearer ID Token + Upload / Text| API["Express API (Render)"]
+    API -->|Verify ID Token| AUTH["Firebase Admin Auth"]
+    API -->|Parse PDF / TXT / Image OCR + Temp Cleanup| PARSER["Multer v2 + pdfjs-dist + Tesseract.js"]
+    PARSER -->|Mask Aadhaar, PAN, Phone & Bank| PII["PII Masker"]
+    PII -->|Nonce-Wrapped Untrusted Text| GEMINI["Google Gemini API (@google/genai)"]
+    GEMINI -->|JSON Schema Output| VERIFIER["Zod + Quote Verifier + Risk Scorer"]
+    VERIFIER -->|Owner-Scoped Read / Write / Delete| FIRESTORE[("Firestore (contract_analyses)")]
+    VERIFIER -->|Verified Report, Hindi & Breakdown| U
 ```
 
 ### API Surface (`backend/src/routes/`)
@@ -122,9 +124,10 @@ flowchart LR
 | --- | --- | --- |
 | `GET` | `/api/health` | Service status, Gemini/Firestore readiness, and configured upload limits |
 | `GET` | `/api/samples` & `/api/samples/:id` | Retrieve the 3 built-in fictional demo contracts |
-| `POST` | `/api/analyze` | Analyze uploaded `.pdf`/`.txt` file, pasted `contractText`, or `sampleId` |
-| `POST` | `/api/analyze/extract` | Parse and validate `.pdf`/`.txt` text extraction with temp cleanup |
-| `GET` / `POST` / `DELETE` | `/api/history`, `/api/history/:id` | List, retrieve, save, and delete persisted Firestore analyses |
+| `POST` | `/api/analyze` | Mask PII, analyze contract (`pdf`/`txt`/`image`/`sampleId`/`paste`), score risks, and optionally save under `ownerUid` |
+| `POST` | `/api/analyze/extract` | Extract text from `.pdf`, `.txt`, or photos (running OCR for scans/images) for pre-analysis review |
+| `POST` | `/api/analyze/hindi` | Generate plain Hindi explanations for summary & red flags while leaving original quotes untouched |
+| `GET` / `POST` / `DELETE` | `/api/history`, `/api/history/:id` | Authenticated, owner-scoped Firestore CRUD (requires verified Firebase ID token) |
 
 ---
 
@@ -132,10 +135,10 @@ flowchart LR
 
 | Layer | Technologies |
 | --- | --- |
-| **Frontend** | React 19, Vite 6, Tailwind CSS v4, Framer Motion, Lucide React, Inter Typography |
-| **Backend** | Node.js 20+, Express 4, Helmet, CORS, Multer v2, `pdfjs-dist`, Zod |
-| **AI & Grounding** | Google Gemini 2.5 Flash (`@google/genai` `responseSchema`) + Custom Verbatim Substring Verifier |
-| **Persistence** | Firebase Admin SDK (`firebase-admin`) + Cloud Firestore |
+| **Frontend** | React 19, Vite 6, Tailwind CSS v4, Framer Motion, Lucide React, Firebase Web SDK (Anonymous Auth), Inter Typography |
+| **Backend** | Node.js 20+, Express 4, Helmet, CORS, Multer v2, `pdfjs-dist`, `tesseract.js`, `@napi-rs/canvas`, Zod |
+| **AI & Grounding** | Google Gemini 2.5 Flash (`@google/genai`) + PII Masker + Substring Quote Verifier + Weighted Risk Scorer |
+| **Persistence & Auth** | Firebase Admin SDK (`firebase-admin`) Auth + Cloud Firestore |
 | **Hosting** | Vercel (Frontend) · Render (Backend API) |
 
 ---
@@ -177,11 +180,14 @@ cd frontend
 npm run dev
 ```
 
-### 4. Verify Tests & Production Build
+### 4. Verify Tests, Evaluation & Production Build
 ```bash
-# Backend unit + HTTP API test suite (12 automated checks)
+# Backend unit + HTTP API + OCR + Auth isolation test suite
 cd backend
 npm test
+
+# Hand-labelled sample contract evaluation (requires GEMINI_API_KEY for live metrics)
+npm run eval
 
 # Frontend production bundle build
 cd ../frontend
@@ -212,6 +218,10 @@ See [`.env.example`](.env.example), [`backend/.env.example`](backend/.env.exampl
 | `FIREBASE_SERVICE_ACCOUNT_JSON` | Backend | Optional | — | Alternative single-line service account JSON |
 | `FIRESTORE_COLLECTION` | Backend | No | `contract_analyses` | Target Firestore collection name |
 | `VITE_API_BASE_URL` | Frontend | Yes | `http://localhost:5000` | Public URL of the Express backend API |
+| `VITE_FIREBASE_API_KEY` | Frontend | Optional | — | Firebase Web App API key (Anonymous Auth) |
+| `VITE_FIREBASE_AUTH_DOMAIN` | Frontend | Optional | — | Firebase Auth domain (`<project>.firebaseapp.com`) |
+| `VITE_FIREBASE_PROJECT_ID` | Frontend | Optional | — | Firebase project ID for Web SDK |
+| `VITE_FIREBASE_APP_ID` | Frontend | Optional | — | Firebase Web App ID |
 
 </details>
 
@@ -223,21 +233,22 @@ Saved documents store only extracted/pasted text and structured analysis JSON �
 
 ```json
 {
+  "ownerUid": "firebase-anonymous-uid",
   "title": "Fresher Software Engineer Offer Letter (Fictional Demo)",
-  "sourceType": "demo | pdf | txt | paste",
+  "sourceType": "demo | pdf | txt | image | paste",
   "documentType": "Employment Offer Letter",
   "overallRiskScore": 84,
   "riskVerdict": "High Risk — Negotiate First",
   "redFlagCounts": { "high": 4, "medium": 2, "low": 1, "total": 7 },
   "keyFactsCount": 8,
   "citationsCount": 11,
-  "contractText": "...",
-  "analysis": { "...": "validated structured analysis JSON" },
+  "contractText": "... (PII masked before storage) ...",
+  "analysis": { "...": "validated structured analysis + score_breakdown + exit_terms" },
   "meta": {
     "model": "gemini-2.5-flash",
     "responseTimeMs": 3420,
     "verifiedCitations": 11,
-    "unverifiedCitations": 0
+    "piiMasking": { "totalMasked": 0, "aadhaar": 0, "pan": 0, "phone": 0, "bankAccount": 0 }
   },
   "createdAt": "Firestore ServerTimestamp",
   "createdAtIso": "2026-07-15T10:30:00.000Z"
@@ -245,8 +256,9 @@ Saved documents store only extracted/pasted text and structured analysis JSON �
 ```
 
 ### Access Control Posture
-- **Server-Only Access:** All Firestore operations run exclusively through `firebase-admin` in [`firestoreService.js`](backend/src/services/firestoreService.js). The frontend never embeds Firebase credentials or the Firestore client SDK.
-- **Recommended Security Rules:** Because the Admin SDK bypasses client rules, lock down direct client reads/writes in Firebase Console:
+- **Firebase Anonymous Auth + Server Token Verification:** The frontend initializes Firebase Anonymous Auth (`signInAnonymously`), and the Express backend verifies `Authorization: Bearer <idToken>` on every `/api/history*` request via `firebase-admin/auth`.
+- **Owner-Only Isolation & Legacy Hiding:** Users can list, open, and delete **only** records where `ownerUid === req.user.uid`. Legacy Firestore records without an `ownerUid` are automatically filtered out and return `404`.
+- **Recommended Security Rules:** Because the Admin SDK mediates all reads/writes, deny all direct client access in Firebase Console:
   ```javascript
   rules_version = '2';
   service cloud.firestore {
@@ -257,7 +269,6 @@ Saved documents store only extracted/pasted text and structured analysis JSON �
     }
   }
   ```
-- **Auth Scope Note:** This MVP does not implement user login or per-user ACLs; records in `contract_analyses` are shared across the configured deployment instance. For multi-tenant production deployments, add Firebase Authentication / JWT verification in Express and scope documents by `uid`.
 
 ### Data Retention Policy
 - **Temporary Uploads:** Uploaded `.pdf` and `.txt` files are written with UUID filenames under `os.tmpdir()/contractlens-uploads` and deleted immediately inside a `finally` block once text is extracted.
@@ -268,10 +279,11 @@ Saved documents store only extracted/pasted text and structured analysis JSON �
 <details>
 <summary><strong>Production Deployment Guide (Firebase, Render &amp; Vercel)</strong></summary>
 
-### 1. Firebase Setup (Optional History)
-1. Create a project in [Firebase Console](https://console.firebase.google.com/) and enable **Cloud Firestore**.
+### 1. Firebase Setup (Optional Auth & History)
+1. Create a project in [Firebase Console](https://console.firebase.google.com/), enable **Cloud Firestore**, and enable **Authentication → Sign-in method → Anonymous**.
 2. Apply the deny-all client rule above (`allow read, write: if false;`).
-3. Under **Project Settings → Service Accounts**, generate a private key and copy `project_id`, `client_email`, and `private_key` (never commit the JSON file).
+3. Under **Project Settings → Service Accounts**, generate a private key for Render (`project_id`, `client_email`, `private_key`).
+4. Under **Project Settings → General → Your apps (Web)**, copy the public Web App keys (`apiKey`, `authDomain`, `projectId`, `appId`) for Vercel.
 
 ### 2. Deploy Backend on Render
 1. Create a **Web Service** on [Render](https://render.com/) connected to `Sejalsoni30/ContractLens`.
@@ -289,7 +301,7 @@ Saved documents store only extracted/pasted text and structured analysis JSON �
 ### 3. Deploy Frontend on Vercel
 1. Import `Sejalsoni30/ContractLens` in [Vercel](https://vercel.com/).
 2. Set **Root Directory** to `frontend` (Framework Preset: **Vite**; SPA rewrites are preconfigured in [`frontend/vercel.json`](frontend/vercel.json)).
-3. Add `VITE_API_BASE_URL=https://YOUR_RENDER_URL`.
+3. Add `VITE_API_BASE_URL=https://YOUR_RENDER_URL` (and optional `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_PROJECT_ID`, `VITE_FIREBASE_APP_ID` for Anonymous Auth).
 4. Deploy and update `CORS_ORIGIN` on Render with your live `https://YOUR_VERCEL_URL`.
 
 </details>
@@ -312,9 +324,11 @@ The table below compares **ContractLens** against the **Irys Long-Context / Web 
 
 ## Roadmap
 
-- [ ] **Multi-Tenant Auth:** Add Firebase Authentication / JWT middleware in Express to scope saved Firestore analyses per signed-in user.
-- [ ] **OCR Pipeline for Scanned PDFs:** Integrate optional OCR fallback when uploaded PDFs lack an embedded text layer.
-- [ ] **Live Irys Benchmark Suite:** Capture and publish reproducible latency, fact-recall, and citation-precision benchmarks across standardized contract fixtures.
+- [x] **Anonymous User Isolation:** Firebase Anonymous Auth + server-side `verifyIdToken` + `ownerUid` Firestore filtering.
+- [x] **OCR Pipeline for Scanned PDFs & Photos:** `tesseract.js` + `@napi-rs/canvas` extraction with editable pre-analysis review.
+- [x] **Deterministic Scoring, Exit Calculator, Offer Compare & Hindi Mode:** Transparent clause weights, exit date risk calculator, 5-point offer comparison, and Devanagari Hindi explanations.
+- [ ] **Account Linking (Google / Email Sign-In):** Upgrade anonymous sessions so users can access history across devices.
+- [ ] **Live Irys Benchmark Suite:** Capture and publish reproducible latency, fact-recall, and citation-precision benchmarks with `npm run eval` and Compare Mode.
 - [ ] **Side-by-Side Redline Diffs:** Visual inline diff comparing original risky clauses against suggested safer rewrites.
 
 ---

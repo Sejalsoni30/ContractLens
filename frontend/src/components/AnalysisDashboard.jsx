@@ -3,6 +3,7 @@ import {
   BookmarkPlus,
   Download,
   GitCompare,
+  Languages,
   Loader2,
   Lock,
   Plus,
@@ -10,10 +11,11 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { saveHistoryItem } from '../services/api.js';
+import { saveHistoryItem, translateAnalysisToHindi } from '../services/api.js';
 import { downloadMarkdownReport } from '../utils/exportMarkdown.js';
 import { DocumentViewer } from './DocumentViewer.jsx';
 import { ExecutiveSummaryCard } from './ExecutiveSummaryCard.jsx';
+import { ExitCalculatorCard } from './ExitCalculatorCard.jsx';
 import { IntelligenceTabs } from './IntelligenceTabs.jsx';
 import { KpiStrip } from './KpiStrip.jsx';
 import { NegotiationEmailPanel } from './NegotiationEmailPanel.jsx';
@@ -24,6 +26,7 @@ export function AnalysisDashboard({
   health,
   authState,
   onUpdatePersistence,
+  onUpdateAnalysis,
   onNewAnalysis,
   onOpenCompare,
 }) {
@@ -34,6 +37,12 @@ export function AnalysisDashboard({
   const [activeHighlight, setActiveHighlight] = useState(null);
   const [saving, setSaving] = useState(false);
   const [saveFeedback, setSaveFeedback] = useState('');
+
+  const [explanationLang, setExplanationLang] = useState(() =>
+    analysis?.hindi_explanations ? 'bilingual' : 'en'
+  );
+  const [translatingHindi, setTranslatingHindi] = useState(false);
+  const [hindiError, setHindiError] = useState('');
 
   const [selectedFlagIds, setSelectedFlagIds] = useState(() => {
     const highFlags = analysis.red_flags.filter((f) => f.severity === 'High');
@@ -52,7 +61,33 @@ export function AnalysisDashboard({
     setActiveTab('red-flags');
     setSeverityFilter('All');
     setSaveFeedback('');
+    setHindiError('');
+    setExplanationLang(analysis?.hindi_explanations ? 'bilingual' : 'en');
   }, [record]);
+
+  const handleSelectLanguage = async (nextLang) => {
+    setHindiError('');
+    if (nextLang === 'en' || analysis.hindi_explanations) {
+      setExplanationLang(nextLang);
+      return;
+    }
+
+    setTranslatingHindi(true);
+    try {
+      const res = await translateAnalysisToHindi(analysis);
+      if (res?.hindi_explanations) {
+        onUpdateAnalysis?.({
+          ...analysis,
+          hindi_explanations: res.hindi_explanations,
+        });
+        setExplanationLang(nextLang);
+      }
+    } catch (err) {
+      setHindiError(err?.message || 'Could not generate Hindi explanations.');
+    } finally {
+      setTranslatingHindi(false);
+    }
+  };
 
   const handleLocateQuote = ({ quote, position, label }) => {
     setActiveHighlight({ quote, position: position || null, label, nonce: Date.now() });
@@ -107,7 +142,7 @@ export function AnalysisDashboard({
   return (
     <div className="no-print mx-auto max-w-[1440px] space-y-5 px-4 py-6 sm:px-6">
       {/* Top Action Bar */}
-      <div className="flex flex-col justify-between gap-4 rounded-xl border border-zinc-200 bg-white p-4 shadow-2xs lg:flex-row lg:items-center dark:border-zinc-800 dark:bg-[#11141B]">
+      <div className="flex flex-col justify-between gap-4 rounded-xl border border-zinc-200 bg-white p-4 shadow-2xs xl:flex-row xl:items-center dark:border-zinc-800 dark:bg-[#11141B]">
         <div className="min-w-0 space-y-1">
           <div className="flex flex-wrap items-center gap-2">
             <h1 className="truncate text-lg font-bold text-zinc-900 dark:text-zinc-50">
@@ -132,9 +167,37 @@ export function AnalysisDashboard({
           {saveFeedback && (
             <p className="text-xs text-rose-600 dark:text-rose-400">{saveFeedback}</p>
           )}
+          {hindiError && (
+            <p className="text-xs text-rose-600 dark:text-rose-400">{hindiError}</p>
+          )}
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          {/* Plain-English / Hindi Switcher (keeps original verbatim quotes untouched) */}
+          <div className="inline-flex items-center gap-1 rounded-lg border border-zinc-200 bg-zinc-50 p-0.5 dark:border-zinc-800 dark:bg-zinc-900">
+            <Languages className="ml-1.5 h-3.5 w-3.5 text-indigo-500" />
+            {[
+              { id: 'en', label: 'English' },
+              { id: 'hi', label: 'हिंदी' },
+              { id: 'bilingual', label: 'EN + हिंदी' },
+            ].map((opt) => (
+              <button
+                key={opt.id}
+                type="button"
+                disabled={translatingHindi}
+                onClick={() => handleSelectLanguage(opt.id)}
+                className={`rounded-md px-2 py-1 text-[11px] font-medium transition-colors ${
+                  explanationLang === opt.id
+                    ? 'bg-white text-zinc-900 shadow-2xs dark:bg-zinc-800 dark:text-zinc-50'
+                    : 'text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-200'
+                }`}
+              >
+                {opt.label}
+              </button>
+            ))}
+            {translatingHindi && <Loader2 className="mr-1.5 h-3 w-3 animate-spin text-indigo-500" />}
+          </div>
+
           {persistence?.saved ? (
             <span className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-medium text-emerald-700 dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-300">
               <BookmarkCheck className="h-3.5 w-3.5" />
@@ -180,7 +243,7 @@ export function AnalysisDashboard({
             className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-3 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800"
           >
             <GitCompare className="h-3.5 w-3.5" />
-            Compare Mode
+            Benchmark
           </button>
 
           <button
@@ -204,8 +267,15 @@ export function AnalysisDashboard({
       {/* Deterministic Risk Score Breakdown */}
       <ScoreBreakdownCard scoreBreakdown={analysis.score_breakdown} />
 
+      {/* "What if I leave?" Grounded Exit Calculator */}
+      <ExitCalculatorCard analysis={analysis} onLocateQuote={handleLocateQuote} />
+
       {/* Executive Summary */}
-      <ExecutiveSummaryCard bullets={analysis.executive_summary} />
+      <ExecutiveSummaryCard
+        bullets={analysis.executive_summary}
+        hindiBullets={analysis.hindi_explanations?.executive_summary}
+        explanationLang={explanationLang}
+      />
 
       {/* Split-Screen Workspace */}
       <div className="grid gap-5 lg:grid-cols-12">
@@ -219,6 +289,7 @@ export function AnalysisDashboard({
         <div className="lg:col-span-7">
           <IntelligenceTabs
             analysis={analysis}
+            explanationLang={explanationLang}
             activeTab={activeTab}
             onChangeTab={setActiveTab}
             severityFilter={severityFilter}

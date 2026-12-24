@@ -6,6 +6,7 @@ import { RedFlagsTab } from './RedFlagsTab.jsx';
 
 export function IntelligenceTabs({
   analysis,
+  explanationLang,
   activeTab,
   onChangeTab,
   severityFilter,
@@ -82,6 +83,8 @@ export function IntelligenceTabs({
         {activeTab === 'red-flags' && (
           <RedFlagsTab
             redFlags={analysis.red_flags}
+            hindiRedFlags={analysis.hindi_explanations?.red_flags}
+            explanationLang={explanationLang}
             severityFilter={severityFilter}
             onChangeSeverityFilter={onChangeSeverityFilter}
             onLocateQuote={onLocateQuote}

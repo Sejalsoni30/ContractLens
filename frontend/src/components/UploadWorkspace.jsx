@@ -1,6 +1,23 @@
-import { AlertCircle, CheckCircle2, EyeOff, FileText, FileUp, Lock, ShieldAlert, UploadCloud, X } from 'lucide-react';
+import {
+  AlertCircle,
+  CheckCircle2,
+  EyeOff,
+  FileText,
+  FileUp,
+  Languages,
+  Loader2,
+  Lock,
+  ScanText,
+  ShieldAlert,
+  UploadCloud,
+  X,
+} from 'lucide-react';
 import { useRef, useState } from 'react';
+import { extractDocumentText } from '../services/api.js';
 import { SampleContractsStrip } from './SampleContractsStrip.jsx';
+
+const SUPPORTED_EXTS = new Set(['pdf', 'txt', 'png', 'jpg', 'jpeg', 'webp']);
+const IMAGE_EXTS = new Set(['png', 'jpg', 'jpeg', 'webp']);
 
 export function UploadWorkspace({
   samples,
@@ -19,6 +36,11 @@ export function UploadWorkspace({
   const [dragActive, setDragActive] = useState(false);
   const [localError, setLocalError] = useState('');
   const [analyzeWithoutSaving, setAnalyzeWithoutSaving] = useState(false);
+  const [includeHindi, setIncludeHindi] = useState(false);
+
+  const [isExtracting, setIsExtracting] = useState(false);
+  const [extractionBanner, setExtractionBanner] = useState(null);
+
   const fileInputRef = useRef(null);
 
   const maxFileSizeMb = health?.limits?.maxFileSizeMb || 5;
@@ -26,14 +48,46 @@ export function UploadWorkspace({
   const firestoreAvailable = health?.firestore?.available;
   const authReady = authState?.status === 'signed_in';
 
-  const validateAndSelectFile = (file) => {
+  const runExtractionPreview = async (file) => {
+    setIsExtracting(true);
     setLocalError('');
+    onClearError?.();
+
+    try {
+      const res = await extractDocumentText({ file });
+      setContractText(res.text || '');
+      if (!title.trim() && res.filename) {
+        setTitle(res.filename);
+      }
+      setExtractionBanner({
+        filename: res.filename,
+        extractionMethod: res.extractionMethod,
+        ocrApplied: Boolean(res.ocrApplied),
+        ocrConfidence: res.ocrConfidence,
+        pageCount: res.pageCount,
+      });
+      setSelectedFile(null);
+      if (fileInputRef.current) fileInputRef.current.value = '';
+      return res;
+    } catch (err) {
+      setLocalError(err?.message || 'Could not extract text from uploaded file.');
+      return null;
+    } finally {
+      setIsExtracting(false);
+    }
+  };
+
+  const validateAndSelectFile = async (file) => {
+    setLocalError('');
+    setExtractionBanner(null);
     onClearError?.();
     if (!file) return;
 
-    const ext = file.name.split('.').pop()?.toLowerCase();
-    if (ext !== 'pdf' && ext !== 'txt') {
-      setLocalError(`Unsupported file ".${ext || 'unknown'}". Only .pdf and .txt files are supported.`);
+    const ext = file.name.split('.').pop()?.toLowerCase() || '';
+    if (!SUPPORTED_EXTS.has(ext)) {
+      setLocalError(
+        `Unsupported file ".${ext || 'unknown'}". Accepted formats: .pdf, .txt, .png, .jpg, .jpeg, .webp.`
+      );
       return;
     }
 
@@ -49,6 +103,11 @@ export function UploadWorkspace({
     }
 
     setSelectedFile(file);
+
+    // For photo uploads, run OCR immediately so the user can check and fix extracted text before analysis
+    if (IMAGE_EXTS.has(ext)) {
+      await runExtractionPreview(file);
+    }
   };
 
   const handleDrop = (e) => {
@@ -61,19 +120,43 @@ export function UploadWorkspace({
     }
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     setLocalError('');
     onClearError?.();
 
     if (selectedFile) {
-      onAnalyzeFile({ file: selectedFile, title: title.trim(), analyzeWithoutSaving });
+      const ext = selectedFile.name.split('.').pop()?.toLowerCase() || '';
+      if (ext === 'pdf') {
+        // Extract first: if scanned PDF triggers OCR, pause so user checks extracted text before analysis
+        const res = await runExtractionPreview(selectedFile);
+        if (!res) return;
+        if (res.ocrApplied) {
+          return;
+        }
+        onAnalyzeText({
+          contractText: res.text,
+          title: title.trim() || res.filename,
+          analyzeWithoutSaving,
+          includeHindi,
+        });
+        return;
+      }
+
+      onAnalyzeFile({
+        file: selectedFile,
+        title: title.trim(),
+        analyzeWithoutSaving,
+        includeHindi,
+      });
       return;
     }
 
     const cleaned = contractText.trim();
     if (cleaned.length < 30) {
-      setLocalError('Please upload a .pdf/.txt contract or paste at least 30 characters of contract text.');
+      setLocalError(
+        'Please upload a contract file (.pdf, .txt, or photo) or paste at least 30 characters of contract text.'
+      );
       return;
     }
     if (cleaned.length > maxContractChars) {
@@ -81,7 +164,12 @@ export function UploadWorkspace({
       return;
     }
 
-    onAnalyzeText({ contractText: cleaned, title: title.trim(), analyzeWithoutSaving });
+    onAnalyzeText({
+      contractText: cleaned,
+      title: title.trim(),
+      analyzeWithoutSaving,
+      includeHindi,
+    });
   };
 
   const combinedError = localError || errorMessage;
@@ -92,15 +180,14 @@ export function UploadWorkspace({
       <div className="space-y-3 text-center">
         <div className="inline-flex items-center gap-2 rounded-full border border-zinc-200 bg-white px-3 py-1 text-xs font-medium text-zinc-700 shadow-2xs dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300">
           <ShieldAlert className="h-3.5 w-3.5 text-indigo-500" />
-          Plain-English Risk &amp; Clause Intelligence for Students, Freelancers &amp; Tenants
+          Plain-English &amp; Hindi Clause Intelligence for Students, Freelancers &amp; Tenants
         </div>
         <h1 className="text-3xl font-bold tracking-tight text-zinc-900 sm:text-4xl dark:text-zinc-50">
           Spot hidden contract traps before you sign.
         </h1>
         <p className="mx-auto max-w-2xl text-sm leading-relaxed text-zinc-600 sm:text-base dark:text-zinc-400">
-          Upload a PDF/TXT agreement or paste contract text. ContractLens flags risky clauses—like
-          service bonds, unpaid overtime, uncapped revisions, broad IP grabs, and deposit traps—with
-          verified verbatim quotes and balanced counter-clauses.
+          Upload a PDF, TXT, or photo/scan—or paste contract text. ContractLens detects risky
+          clauses with verified verbatim citations, weighted risk scoring, and safer counter-clauses.
         </p>
       </div>
 
@@ -114,6 +201,35 @@ export function UploadWorkspace({
           </span>
         </span>
       </div>
+
+      {/* OCR / Extraction Review Banner */}
+      {extractionBanner && (
+        <div className="flex items-start justify-between gap-3 rounded-xl border border-indigo-200 bg-indigo-50/80 px-4 py-3 text-xs text-indigo-950 dark:border-indigo-900/60 dark:bg-indigo-950/35 dark:text-indigo-100">
+          <div className="flex items-start gap-2.5">
+            <ScanText className="mt-0.5 h-4 w-4 shrink-0 text-indigo-600 dark:text-indigo-400" />
+            <div className="space-y-0.5">
+              <p className="font-semibold">
+                {extractionBanner.ocrApplied
+                  ? `OCR Text Ready for Review (${extractionBanner.filename}${
+                      extractionBanner.ocrConfidence ? ` · ~${extractionBanner.ocrConfidence}% confidence` : ''
+                    })`
+                  : `Text Extracted from ${extractionBanner.filename}`}
+              </p>
+              <p className="opacity-90">
+                Please check and correct any formatting or OCR typos in the text box below, then
+                click <strong>Analyze Contract</strong>.
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => setExtractionBanner(null)}
+            className="rounded-md p-0.5 hover:bg-indigo-100 dark:hover:bg-indigo-900/50"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+      )}
 
       {/* Error banner */}
       {combinedError && (
@@ -147,7 +263,7 @@ export function UploadWorkspace({
           {/* File Dropzone */}
           <div className="space-y-3 lg:col-span-5">
             <label className="block text-xs font-semibold tracking-wide text-zinc-700 uppercase dark:text-zinc-300">
-              1. Upload Contract File
+              1. Upload PDF, TXT, or Photo (OCR)
             </label>
             <div
               onDragOver={(e) => {
@@ -156,7 +272,7 @@ export function UploadWorkspace({
               }}
               onDragLeave={() => setDragActive(false)}
               onDrop={handleDrop}
-              onClick={() => fileInputRef.current?.click()}
+              onClick={() => !isExtracting && fileInputRef.current?.click()}
               className={`flex min-h-[210px] cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed p-5 text-center transition-colors ${
                 dragActive
                   ? 'border-indigo-500 bg-indigo-50/70 dark:border-indigo-400 dark:bg-indigo-950/30'
@@ -168,12 +284,22 @@ export function UploadWorkspace({
               <input
                 ref={fileInputRef}
                 type="file"
-                accept=".pdf,.txt,application/pdf,text/plain"
+                accept=".pdf,.txt,.png,.jpg,.jpeg,.webp,application/pdf,text/plain,image/png,image/jpeg,image/webp"
                 className="hidden"
                 onChange={(e) => validateAndSelectFile(e.target.files?.[0])}
               />
 
-              {selectedFile ? (
+              {isExtracting ? (
+                <div className="space-y-2.5">
+                  <Loader2 className="mx-auto h-8 w-8 animate-spin text-indigo-500" />
+                  <p className="text-sm font-medium text-zinc-800 dark:text-zinc-200">
+                    Extracting text (running OCR if scanned)...
+                  </p>
+                  <p className="text-xs text-zinc-500 dark:text-zinc-400">
+                    You will review the extracted text before analysis.
+                  </p>
+                </div>
+              ) : selectedFile ? (
                 <div className="space-y-2.5">
                   <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-900/60 dark:text-emerald-300">
                     <CheckCircle2 className="h-5 w-5" />
@@ -183,20 +309,32 @@ export function UploadWorkspace({
                       {selectedFile.name}
                     </p>
                     <p className="text-xs text-zinc-500 dark:text-zinc-400">
-                      {(selectedFile.size / 1024).toFixed(1)} KB · Ready to parse
+                      {(selectedFile.size / 1024).toFixed(1)} KB · Ready
                     </p>
                   </div>
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setSelectedFile(null);
-                      if (fileInputRef.current) fileInputRef.current.value = '';
-                    }}
-                    className="inline-flex items-center gap-1 rounded-md border border-zinc-200 bg-white px-2.5 py-1 text-xs font-medium text-zinc-700 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300"
-                  >
-                    <X className="h-3 w-3" /> Remove file
-                  </button>
+                  <div className="flex flex-wrap justify-center gap-2">
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        runExtractionPreview(selectedFile);
+                      }}
+                      className="inline-flex items-center gap-1 rounded-md border border-indigo-200 bg-indigo-50 px-2.5 py-1 text-xs font-medium text-indigo-700 hover:bg-indigo-100 dark:border-indigo-800 dark:bg-indigo-950/60 dark:text-indigo-300"
+                    >
+                      <ScanText className="h-3 w-3" /> Extract &amp; Review Text
+                    </button>
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setSelectedFile(null);
+                        if (fileInputRef.current) fileInputRef.current.value = '';
+                      }}
+                      className="inline-flex items-center gap-1 rounded-md border border-zinc-200 bg-white px-2.5 py-1 text-xs font-medium text-zinc-700 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300"
+                    >
+                      <X className="h-3 w-3" /> Remove
+                    </button>
+                  </div>
                 </div>
               ) : (
                 <div className="space-y-2">
@@ -205,10 +343,10 @@ export function UploadWorkspace({
                   </div>
                   <div>
                     <p className="text-sm font-medium text-zinc-800 dark:text-zinc-200">
-                      Drop PDF or TXT here, or browse
+                      Drop PDF, TXT, or Photo here
                     </p>
                     <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
-                      Text-based .pdf or .txt · Max {maxFileSizeMb} MB
+                      Supports OCR on scanned PDFs &amp; PNG/JPG/WEBP · Max {maxFileSizeMb} MB
                     </p>
                   </div>
                 </div>
@@ -234,7 +372,7 @@ export function UploadWorkspace({
             </div>
           </div>
 
-          {/* Paste Textarea */}
+          {/* Paste / Extracted Textarea */}
           <div className="flex flex-col space-y-2 lg:col-span-7">
             <div className="flex items-center justify-between">
               <label
@@ -242,7 +380,7 @@ export function UploadWorkspace({
                 className="flex items-center gap-1.5 text-xs font-semibold tracking-wide text-zinc-700 uppercase dark:text-zinc-300"
               >
                 <FileText className="h-3.5 w-3.5" />
-                2. Or Paste Contract Text
+                2. Paste or Review Extracted Text
               </label>
               <span className="font-mono text-[11px] text-zinc-500 dark:text-zinc-400">
                 {contractText.length.toLocaleString()} / {maxContractChars.toLocaleString()} chars
@@ -251,7 +389,7 @@ export function UploadWorkspace({
             <textarea
               id="contract-text-input"
               rows={9}
-              disabled={Boolean(selectedFile)}
+              disabled={Boolean(selectedFile) || isExtracting}
               value={contractText}
               onChange={(e) => {
                 setLocalError('');
@@ -260,7 +398,7 @@ export function UploadWorkspace({
               }}
               placeholder={
                 selectedFile
-                  ? `Using uploaded file "${selectedFile.name}". Remove the file to paste text instead.`
+                  ? `Using uploaded file "${selectedFile.name}". Click "Extract & Review Text" to inspect/edit before analyzing.`
                   : 'Paste your offer letter, freelance contract, NDA, or rental agreement text here...'
               }
               className="custom-scrollbar w-full flex-1 rounded-xl border border-zinc-200 bg-zinc-50/50 p-3.5 font-mono text-xs leading-relaxed text-zinc-900 placeholder:font-sans placeholder:text-sm placeholder:text-zinc-400 focus:border-indigo-500 focus:bg-white focus:outline-none disabled:cursor-not-allowed disabled:opacity-60 dark:border-zinc-800 dark:bg-zinc-900/60 dark:text-zinc-100 dark:placeholder:text-zinc-600 dark:focus:bg-zinc-900"
@@ -269,30 +407,41 @@ export function UploadWorkspace({
         </div>
 
         {/* Footer actions */}
-        <div className="mt-5 flex flex-col items-start justify-between gap-4 border-t border-zinc-100 pt-4 sm:flex-row sm:items-center dark:border-zinc-800/80">
-          <label className="flex cursor-pointer items-center gap-2 text-xs text-zinc-700 dark:text-zinc-300">
-            <input
-              type="checkbox"
-              checked={analyzeWithoutSaving}
-              onChange={(e) => setAnalyzeWithoutSaving(e.target.checked)}
-              className="h-4 w-4 rounded border-zinc-300 text-indigo-600 focus:ring-indigo-500 dark:border-zinc-700 dark:bg-zinc-900"
-            />
-            <EyeOff className="h-3.5 w-3.5 text-zinc-500" />
-            <span className="font-medium">Analyze without saving</span>
-            {!analyzeWithoutSaving && (!firestoreAvailable || !authReady) && (
-              <span className="text-zinc-400 dark:text-zinc-500">
-                (Firestore/Auth not configured — runs ephemeral)
-              </span>
-            )}
-          </label>
+        <div className="mt-5 flex flex-col items-start justify-between gap-4 border-t border-zinc-100 pt-4 md:flex-row md:items-center dark:border-zinc-800/80">
+          <div className="flex flex-wrap items-center gap-4">
+            <label className="flex cursor-pointer items-center gap-2 text-xs text-zinc-700 dark:text-zinc-300">
+              <input
+                type="checkbox"
+                checked={analyzeWithoutSaving}
+                onChange={(e) => setAnalyzeWithoutSaving(e.target.checked)}
+                className="h-4 w-4 rounded border-zinc-300 text-indigo-600 focus:ring-indigo-500 dark:border-zinc-700 dark:bg-zinc-900"
+              />
+              <EyeOff className="h-3.5 w-3.5 text-zinc-500" />
+              <span className="font-medium">Analyze without saving</span>
+              {!analyzeWithoutSaving && (!firestoreAvailable || !authReady) && (
+                <span className="text-zinc-400 dark:text-zinc-500">(runs ephemeral)</span>
+              )}
+            </label>
+
+            <label className="flex cursor-pointer items-center gap-2 text-xs text-zinc-700 dark:text-zinc-300">
+              <input
+                type="checkbox"
+                checked={includeHindi}
+                onChange={(e) => setIncludeHindi(e.target.checked)}
+                className="h-4 w-4 rounded border-zinc-300 text-indigo-600 focus:ring-indigo-500 dark:border-zinc-700 dark:bg-zinc-900"
+              />
+              <Languages className="h-3.5 w-3.5 text-indigo-500" />
+              <span className="font-medium">Include हिंदी (Hindi) explanations</span>
+            </label>
+          </div>
 
           <button
             type="submit"
-            disabled={isAnalyzing}
-            className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-zinc-900 px-5 py-2.5 text-sm font-medium text-white shadow-xs transition-all hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-200"
+            disabled={isAnalyzing || isExtracting}
+            className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-zinc-900 px-5 py-2.5 text-sm font-medium text-white shadow-xs transition-all hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-60 md:w-auto dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-200"
           >
             <FileUp className="h-4 w-4" />
-            Analyze Contract
+            {extractionBanner ? 'Confirm & Analyze Reviewed Text' : 'Analyze Contract'}
           </button>
         </div>
       </form>
@@ -300,8 +449,10 @@ export function UploadWorkspace({
       {/* One-Click Demo Contracts */}
       <SampleContractsStrip
         samples={samples}
-        disabled={isAnalyzing}
-        onSelectSample={(id) => onAnalyzeSample({ sampleId: id, analyzeWithoutSaving })}
+        disabled={isAnalyzing || isExtracting}
+        onSelectSample={(id) =>
+          onAnalyzeSample({ sampleId: id, analyzeWithoutSaving, includeHindi })
+        }
       />
     </div>
   );
