@@ -1,4 +1,4 @@
-import { FileSearch, GitCompare, History, Moon, ShieldCheck, Sun } from 'lucide-react';
+import { FileSearch, GitCompare, History, Moon, ShieldCheck, Sun, UserCheck } from 'lucide-react';
 
 export function Navbar({
   activeView,
@@ -7,6 +7,7 @@ export function Navbar({
   onToggleTheme,
   hasResult,
   health,
+  authState,
 }) {
   const navItems = [
     { id: 'analyze', label: hasResult ? 'Workspace' : 'Analyze', icon: FileSearch },
@@ -16,6 +17,7 @@ export function Navbar({
 
   const geminiReady = health?.geminiConfigured;
   const firestoreReady = health?.firestore?.available;
+  const signedIn = authState?.status === 'signed_in' && authState?.uid;
 
   return (
     <header className="no-print sticky top-0 z-40 border-b border-zinc-200/80 bg-white/85 backdrop-blur-md dark:border-zinc-800/80 dark:bg-[#0B0D12]/85">
@@ -63,48 +65,59 @@ export function Navbar({
         </nav>
 
         <div className="flex items-center gap-2">
-          {health && (
-            <div className="hidden items-center gap-1.5 md:flex">
+          <div className="hidden items-center gap-1.5 md:flex">
+            {signedIn && (
               <span
-                title={
-                  geminiReady
-                    ? `Gemini configured (${health.geminiModel || 'gemini-2.5-flash'})`
-                    : 'GEMINI_API_KEY not configured on backend'
-                }
-                className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium ${
-                  geminiReady
-                    ? 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-300'
-                    : 'border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-300'
-                }`}
+                title={`Firebase Anonymous Session UID: ${authState.uid}`}
+                className="inline-flex items-center gap-1 rounded-full border border-indigo-200 bg-indigo-50 px-2.5 py-1 text-[11px] font-medium text-indigo-700 dark:border-indigo-900/60 dark:bg-indigo-950/40 dark:text-indigo-300"
               >
-                <span
-                  className={`h-1.5 w-1.5 rounded-full ${
-                    geminiReady ? 'bg-emerald-500' : 'bg-amber-500'
-                  }`}
-                />
-                {geminiReady ? 'Gemini Ready' : 'API Key Needed'}
+                <UserCheck className="h-3 w-3" />
+                Anon ({authState.uid.slice(0, 6)})
               </span>
-              <span
-                title={
-                  firestoreReady
-                    ? 'Firebase Firestore persistence enabled'
-                    : health?.firestore?.reason || 'Firestore not configured'
-                }
-                className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium ${
-                  firestoreReady
-                    ? 'border-sky-200 bg-sky-50 text-sky-700 dark:border-sky-900/60 dark:bg-sky-950/40 dark:text-sky-300'
-                    : 'border-zinc-200 bg-zinc-100 text-zinc-600 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400'
-                }`}
-              >
+            )}
+            {health && (
+              <>
                 <span
-                  className={`h-1.5 w-1.5 rounded-full ${
-                    firestoreReady ? 'bg-sky-500' : 'bg-zinc-400'
+                  title={
+                    geminiReady
+                      ? `Gemini configured (${health.geminiModel || 'gemini-2.5-flash'})`
+                      : 'GEMINI_API_KEY not configured on backend'
+                  }
+                  className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium ${
+                    geminiReady
+                      ? 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-300'
+                      : 'border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-300'
                   }`}
-                />
-                {firestoreReady ? 'Firestore' : 'Local Session'}
-              </span>
-            </div>
-          )}
+                >
+                  <span
+                    className={`h-1.5 w-1.5 rounded-full ${
+                      geminiReady ? 'bg-emerald-500' : 'bg-amber-500'
+                    }`}
+                  />
+                  {geminiReady ? 'Gemini Ready' : 'API Key Needed'}
+                </span>
+                <span
+                  title={
+                    firestoreReady
+                      ? 'Firebase Firestore persistence enabled'
+                      : health?.firestore?.reason || 'Firestore not configured'
+                  }
+                  className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium ${
+                    firestoreReady
+                      ? 'border-sky-200 bg-sky-50 text-sky-700 dark:border-sky-900/60 dark:bg-sky-950/40 dark:text-sky-300'
+                      : 'border-zinc-200 bg-zinc-100 text-zinc-600 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400'
+                  }`}
+                >
+                  <span
+                    className={`h-1.5 w-1.5 rounded-full ${
+                      firestoreReady ? 'bg-sky-500' : 'bg-zinc-400'
+                    }`}
+                  />
+                  {firestoreReady ? 'Firestore' : 'Local Session'}
+                </span>
+              </>
+            )}
+          </div>
 
           <button
             type="button"

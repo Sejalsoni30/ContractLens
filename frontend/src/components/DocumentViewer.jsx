@@ -45,6 +45,18 @@ export function DocumentViewer({ contractText, activeHighlight, onClearHighlight
   const highlightRef = useRef(null);
 
   const highlightRange = useMemo(() => {
+    const pos = activeHighlight?.position;
+    if (
+      pos &&
+      Number.isInteger(pos.start) &&
+      Number.isInteger(pos.end) &&
+      pos.start >= 0 &&
+      pos.end > pos.start &&
+      pos.end <= contractText.length
+    ) {
+      return { start: pos.start, end: pos.end };
+    }
+
     if (!activeHighlight?.quote) return null;
     return findQuoteRange(contractText, activeHighlight.quote);
   }, [contractText, activeHighlight]);
@@ -142,8 +154,8 @@ export function DocumentViewer({ contractText, activeHighlight, onClearHighlight
             )}
             <span className="truncate font-medium">
               {highlightRange
-                ? `Highlighted: ${activeHighlight.label}`
-                : `Exact excerpt not located in text (${activeHighlight.label})`}
+                ? `Highlighted (${highlightRange.start}–${highlightRange.end}): ${activeHighlight.label}`
+                : `Unverified / no matched position (${activeHighlight.label})`}
             </span>
           </div>
           <button

@@ -1,4 +1,4 @@
-import { Check, CheckCircle2, Copy, LocateFixed, TriangleAlert } from 'lucide-react';
+import { Check, CheckCircle2, Copy, LocateFixed } from 'lucide-react';
 import { useState } from 'react';
 
 export function CitationsTab({ citations = [], onLocateQuote }) {
@@ -8,9 +8,9 @@ export function CitationsTab({ citations = [], onLocateQuote }) {
     const text = citations
       .map(
         (c) =>
-          `[${c.index}] "${c.quote}" (${c.verified ? 'Verified verbatim' : 'Unverified'}) — ${(
-            c.referenced_by || []
-          ).join('; ')}`
+          `[${c.index}] "${c.quote}" (Verified verbatim${
+            Number.isInteger(c.start_index) ? ` @ ${c.start_index}-${c.end_index}` : ''
+          }) — ${(c.referenced_by || []).join('; ')}`
       )
       .join('\n\n');
 
@@ -27,7 +27,7 @@ export function CitationsTab({ citations = [], onLocateQuote }) {
     <div className="space-y-3">
       <div className="flex items-center justify-between gap-2">
         <p className="text-xs text-zinc-500 dark:text-zinc-400">
-          Indexed audit trail of verbatim excerpts referenced in this analysis.
+          Indexed audit trail of verified verbatim excerpts matched in the contract text.
         </p>
         {citations.length > 0 && (
           <button
@@ -43,7 +43,7 @@ export function CitationsTab({ citations = [], onLocateQuote }) {
 
       {citations.length === 0 ? (
         <div className="rounded-xl border border-dashed border-zinc-200 p-8 text-center text-xs text-zinc-500 dark:border-zinc-800 dark:text-zinc-400">
-          No verbatim citations available.
+          No verified verbatim citations matched in the document.
         </div>
       ) : (
         <div className="space-y-2.5">
@@ -57,15 +57,13 @@ export function CitationsTab({ citations = [], onLocateQuote }) {
                   <span className="rounded-md bg-zinc-900 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-white dark:bg-zinc-100 dark:text-zinc-900">
                     [{cit.index}]
                   </span>
-                  {cit.verified ? (
-                    <span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-700 dark:text-emerald-400">
-                      <CheckCircle2 className="h-3.5 w-3.5" />
-                      Verified verbatim
-                    </span>
-                  ) : (
-                    <span className="inline-flex items-center gap-1 text-[11px] font-medium text-amber-700 dark:text-amber-400">
-                      <TriangleAlert className="h-3.5 w-3.5" />
-                      Not matched verbatim
+                  <span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-700 dark:text-emerald-400">
+                    <CheckCircle2 className="h-3.5 w-3.5" />
+                    Verified verbatim
+                  </span>
+                  {Number.isInteger(cit.start_index) && (
+                    <span className="font-mono text-[10px] text-zinc-400">
+                      chars {cit.start_index}–{cit.end_index}
                     </span>
                   )}
                 </div>
@@ -75,6 +73,10 @@ export function CitationsTab({ citations = [], onLocateQuote }) {
                   onClick={() =>
                     onLocateQuote({
                       quote: cit.quote,
+                      position:
+                        Number.isInteger(cit.start_index) && Number.isInteger(cit.end_index)
+                          ? { start: cit.start_index, end: cit.end_index }
+                          : null,
                       label: `Citation [${cit.index}]`,
                     })
                   }

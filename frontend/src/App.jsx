@@ -15,6 +15,7 @@ import {
   fetchHealth,
   fetchSamples,
 } from './services/api.js';
+import { ensureAnonymousUser, subscribeToAuthState } from './services/firebaseAuth.js';
 
 function getInitialTheme() {
   try {
@@ -34,6 +35,7 @@ export default function App() {
   const [activeView, setActiveView] = useState('analyze');
   const [health, setHealth] = useState(null);
   const [samples, setSamples] = useState(SAMPLE_CONTRACTS);
+  const [authState, setAuthState] = useState({ status: 'signing_in', uid: null, error: null });
 
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [loadingSourceLabel, setLoadingSourceLabel] = useState('');
@@ -51,6 +53,14 @@ export default function App() {
       // ignore
     }
   }, [theme]);
+
+  useEffect(() => {
+    const unsubscribe = subscribeToAuthState(setAuthState);
+    ensureAnonymousUser().catch(() => {
+      // Error surfaced cleanly via authState
+    });
+    return () => unsubscribe();
+  }, []);
 
   useEffect(() => {
     let mounted = true;
@@ -96,18 +106,20 @@ export default function App() {
     }
   };
 
-  const handleAnalyzeFile = ({ file, title, saveToHistory }) =>
-    runAnalysis(title || file.name, () => analyzeUploadedFile({ file, title, saveToHistory }));
-
-  const handleAnalyzeText = ({ contractText, title, saveToHistory }) =>
-    runAnalysis(title || 'Pasted Contract Text', () =>
-      analyzePastedText({ contractText, title, saveToHistory })
+  const handleAnalyzeFile = ({ file, title, analyzeWithoutSaving }) =>
+    runAnalysis(title || file.name, () =>
+      analyzeUploadedFile({ file, title, analyzeWithoutSaving })
     );
 
-  const handleAnalyzeSample = ({ sampleId, saveToHistory }) => {
+  const handleAnalyzeText = ({ contractText, title, analyzeWithoutSaving }) =>
+    runAnalysis(title || 'Pasted Contract Text', () =>
+      analyzePastedText({ contractText, title, analyzeWithoutSaving })
+    );
+
+  const handleAnalyzeSample = ({ sampleId, analyzeWithoutSaving }) => {
     const sample = samples.find((s) => s.id === sampleId);
     return runAnalysis(`${sample?.title || 'Sample Contract'} (Fictional Demo)`, () =>
-      analyzeSampleContract({ sampleId, saveToHistory })
+      analyzeSampleContract({ sampleId, analyzeWithoutSaving })
     );
   };
 
@@ -120,6 +132,7 @@ export default function App() {
         onToggleTheme={() => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))}
         hasResult={Boolean(activeRecord)}
         health={health}
+        authState={authState}
       />
 
       <main className="no-print flex-1">
@@ -133,6 +146,7 @@ export default function App() {
               <AnalysisDashboard
                 record={activeRecord}
                 health={health}
+                authState={authState}
                 onUpdatePersistence={(persistence) =>
                   setActiveRecord((prev) => (prev ? { ...prev, persistence } : prev))
                 }
@@ -146,6 +160,7 @@ export default function App() {
               <UploadWorkspace
                 samples={samples}
                 health={health}
+                authState={authState}
                 isAnalyzing={isAnalyzing}
                 errorMessage={errorMessage}
                 onClearError={() => setErrorMessage('')}
@@ -166,6 +181,7 @@ export default function App() {
 
         {activeView === 'history' && (
           <HistoryView
+            authState={authState}
             onOpenRecord={(record) => {
               setActiveRecord(record);
               setErrorMessage('');

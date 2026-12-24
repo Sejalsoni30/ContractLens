@@ -1,10 +1,11 @@
-import { AlertCircle, CheckCircle2, FileText, FileUp, ShieldAlert, UploadCloud, X } from 'lucide-react';
+import { AlertCircle, CheckCircle2, EyeOff, FileText, FileUp, Lock, ShieldAlert, UploadCloud, X } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { SampleContractsStrip } from './SampleContractsStrip.jsx';
 
 export function UploadWorkspace({
   samples,
   health,
+  authState,
   isAnalyzing,
   errorMessage,
   onClearError,
@@ -17,12 +18,13 @@ export function UploadWorkspace({
   const [selectedFile, setSelectedFile] = useState(null);
   const [dragActive, setDragActive] = useState(false);
   const [localError, setLocalError] = useState('');
-  const [saveToHistory, setSaveToHistory] = useState(true);
+  const [analyzeWithoutSaving, setAnalyzeWithoutSaving] = useState(false);
   const fileInputRef = useRef(null);
 
   const maxFileSizeMb = health?.limits?.maxFileSizeMb || 5;
   const maxContractChars = health?.limits?.maxContractChars || 120000;
   const firestoreAvailable = health?.firestore?.available;
+  const authReady = authState?.status === 'signed_in';
 
   const validateAndSelectFile = (file) => {
     setLocalError('');
@@ -65,7 +67,7 @@ export function UploadWorkspace({
     onClearError?.();
 
     if (selectedFile) {
-      onAnalyzeFile({ file: selectedFile, title: title.trim(), saveToHistory });
+      onAnalyzeFile({ file: selectedFile, title: title.trim(), analyzeWithoutSaving });
       return;
     }
 
@@ -79,7 +81,7 @@ export function UploadWorkspace({
       return;
     }
 
-    onAnalyzeText({ contractText: cleaned, title: title.trim(), saveToHistory });
+    onAnalyzeText({ contractText: cleaned, title: title.trim(), analyzeWithoutSaving });
   };
 
   const combinedError = localError || errorMessage;
@@ -100,6 +102,17 @@ export function UploadWorkspace({
           service bonds, unpaid overtime, uncapped revisions, broad IP grabs, and deposit traps—with
           verified verbatim quotes and balanced counter-clauses.
         </p>
+      </div>
+
+      {/* Privacy & PII Masking Notice */}
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-200/80 bg-emerald-50/70 px-4 py-2.5 text-xs text-emerald-900 dark:border-emerald-900/50 dark:bg-emerald-950/25 dark:text-emerald-200">
+        <span className="flex items-center gap-2">
+          <Lock className="h-3.5 w-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
+          <span>
+            <strong>Privacy Guard:</strong> Aadhaar, PAN, phone, and bank account numbers are
+            automatically masked on the backend before AI processing or storage.
+          </span>
+        </span>
       </div>
 
       {/* Error banner */}
@@ -257,21 +270,20 @@ export function UploadWorkspace({
 
         {/* Footer actions */}
         <div className="mt-5 flex flex-col items-start justify-between gap-4 border-t border-zinc-100 pt-4 sm:flex-row sm:items-center dark:border-zinc-800/80">
-          <label className="flex cursor-pointer items-center gap-2 text-xs text-zinc-600 dark:text-zinc-400">
+          <label className="flex cursor-pointer items-center gap-2 text-xs text-zinc-700 dark:text-zinc-300">
             <input
               type="checkbox"
-              checked={saveToHistory}
-              onChange={(e) => setSaveToHistory(e.target.checked)}
+              checked={analyzeWithoutSaving}
+              onChange={(e) => setAnalyzeWithoutSaving(e.target.checked)}
               className="h-4 w-4 rounded border-zinc-300 text-indigo-600 focus:ring-indigo-500 dark:border-zinc-700 dark:bg-zinc-900"
             />
-            <span>
-              Save analysis to Firebase History
-              {health && !firestoreAvailable && (
-                <span className="ml-1 text-zinc-400 dark:text-zinc-500">
-                  (unavailable until Firebase is configured)
-                </span>
-              )}
-            </span>
+            <EyeOff className="h-3.5 w-3.5 text-zinc-500" />
+            <span className="font-medium">Analyze without saving</span>
+            {!analyzeWithoutSaving && (!firestoreAvailable || !authReady) && (
+              <span className="text-zinc-400 dark:text-zinc-500">
+                (Firestore/Auth not configured — runs ephemeral)
+              </span>
+            )}
           </label>
 
           <button
@@ -289,7 +301,7 @@ export function UploadWorkspace({
       <SampleContractsStrip
         samples={samples}
         disabled={isAnalyzing}
-        onSelectSample={(id) => onAnalyzeSample({ sampleId: id, saveToHistory })}
+        onSelectSample={(id) => onAnalyzeSample({ sampleId: id, analyzeWithoutSaving })}
       />
     </div>
   );

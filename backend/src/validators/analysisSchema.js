@@ -9,11 +9,21 @@ export const RISK_VERDICTS = [
 
 export const SEVERITY_LEVELS = ['High', 'Medium', 'Low'];
 
+export const quotePositionSchema = z
+  .object({
+    start: z.number().int().nonnegative(),
+    end: z.number().int().positive(),
+  })
+  .nullable()
+  .optional();
+
 export const keyFactSchema = z.object({
   label: z.string().min(1),
   value: z.string().min(1),
   source_quote: z.string(),
   quote_verified: z.boolean().optional(),
+  verification_status: z.enum(['Verified', 'Unverified']).optional(),
+  quote_position: quotePositionSchema,
 });
 
 export const redFlagSchema = z.object({
@@ -26,6 +36,8 @@ export const redFlagSchema = z.object({
   negotiation_question: z.string().min(1),
   safer_rewrite: z.string().min(1),
   quote_verified: z.boolean().optional(),
+  verification_status: z.enum(['Verified', 'Unverified']).optional(),
+  quote_position: quotePositionSchema,
 });
 
 export const citationItemSchema = z.object({
@@ -33,7 +45,36 @@ export const citationItemSchema = z.object({
   quote: z.string().min(1),
   referenced_by: z.array(z.string()).min(1),
   verified: z.boolean(),
+  start_index: z.number().int().nonnegative().optional(),
+  end_index: z.number().int().positive().optional(),
 });
+
+export const scoreBreakdownSchema = z
+  .object({
+    methodology: z.string(),
+    severity_weights: z.record(z.number()),
+    category_weights: z.array(z.object({ label: z.string(), weight: z.number() })),
+    flags_subtotal: z.number(),
+    missing_protections_count: z.number().int().nonnegative(),
+    missing_protections_points: z.number().nonnegative(),
+    raw_total: z.number().nonnegative(),
+    final_score: z.number().int().min(0).max(100),
+    capped_at: z.number().int(),
+    items: z.array(
+      z.object({
+        flag_id: z.string(),
+        clause_title: z.string(),
+        severity: z.enum(['High', 'Medium', 'Low']),
+        raw_category: z.string(),
+        matched_category: z.string(),
+        base_points: z.number(),
+        category_weight: z.number(),
+        points: z.number(),
+        verification_status: z.string().optional(),
+      })
+    ),
+  })
+  .optional();
 
 export const analysisResponseSchema = z.object({
   document_type: z.string().min(1),
@@ -44,6 +85,7 @@ export const analysisResponseSchema = z.object({
   red_flags: z.array(redFlagSchema),
   missing_protections: z.array(z.string().min(1)),
   citations: z.array(z.union([citationItemSchema, z.string()])),
+  score_breakdown: scoreBreakdownSchema,
 });
 
 export const GEMINI_RESPONSE_SCHEMA = {
@@ -51,16 +93,17 @@ export const GEMINI_RESPONSE_SCHEMA = {
   properties: {
     document_type: {
       type: Type.STRING,
-      description: 'Detected type of contract (e.g., Employment Offer Letter, Freelance Agreement, Residential Rental Agreement).',
+      description:
+        'Detected type of contract (e.g., Employment Offer Letter, Freelance Agreement, Residential Rental Agreement).',
     },
     overall_risk_score: {
       type: Type.INTEGER,
-      description: 'Integer from 0 (very safe) to 100 (very high risk for the signer).',
+      description: 'Preliminary integer estimate from 0 to 100 (final weighted score is calculated in backend code).',
     },
     risk_verdict: {
       type: Type.STRING,
       enum: RISK_VERDICTS,
-      description: 'Overall verdict: "Safe to Sign", "Review Carefully", or "High Risk — Negotiate First".',
+      description: 'Preliminary verdict: "Safe to Sign", "Review Carefully", or "High Risk — Negotiate First".',
     },
     executive_summary: {
       type: Type.ARRAY,
@@ -76,7 +119,8 @@ export const GEMINI_RESPONSE_SCHEMA = {
         properties: {
           label: {
             type: Type.STRING,
-            description: 'Fact category such as Parties, Role or Scope, Duration, Compensation or Rent, Notice Period, Termination Rules, Bond or Penalty, IP or Confidentiality.',
+            description:
+              'Fact category such as Parties, Role or Scope, Duration, Compensation or Rent, Notice Period, Termination Rules, Bond or Penalty, IP or Confidentiality.',
           },
           value: {
             type: Type.STRING,
@@ -89,7 +133,8 @@ export const GEMINI_RESPONSE_SCHEMA = {
         },
         required: ['label', 'value', 'source_quote'],
       },
-      description: 'Structured facts covering parties, role or scope, duration, compensation or rent, notice period, termination rules, bond or penalty, and IP or confidentiality.',
+      description:
+        'Structured facts covering parties, role or scope, duration, compensation or rent, notice period, termination rules, bond or penalty, and IP or confidentiality.',
     },
     red_flags: {
       type: Type.ARRAY,
@@ -105,7 +150,8 @@ export const GEMINI_RESPONSE_SCHEMA = {
           },
           category: {
             type: Type.STRING,
-            description: 'Risk category such as Service Bond, Non-Compete, IP Assignment, Termination, Deposit, Overtime, Liability.',
+            description:
+              'Risk category such as Service Bond, Non-Compete, IP Assignment, Termination, Deposit, Overtime, Liability.',
           },
           verbatim_quote: {
             type: Type.STRING,
@@ -113,7 +159,8 @@ export const GEMINI_RESPONSE_SCHEMA = {
           },
           plain_english_risk: {
             type: Type.STRING,
-            description: 'Clear plain-English explanation of what this clause means for the signer in practice.',
+            description:
+              'Clear plain-English explanation of what this clause means for the signer. Never claim a clause is definitely legal or illegal; recommend consulting a lawyer.',
           },
           negotiation_question: {
             type: Type.STRING,
@@ -139,7 +186,8 @@ export const GEMINI_RESPONSE_SCHEMA = {
     missing_protections: {
       type: Type.ARRAY,
       items: { type: Type.STRING },
-      description: 'Potentially relevant protections that appear to be absent from the contract, phrased cautiously without claiming they are legally mandatory.',
+      description:
+        'Potentially relevant protections that appear to be absent from the contract, phrased cautiously without claiming they are legally mandatory.',
     },
     citations: {
       type: Type.ARRAY,

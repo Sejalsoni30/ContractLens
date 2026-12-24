@@ -8,7 +8,10 @@ import healthRoutes from './routes/healthRoutes.js';
 import historyRoutes from './routes/historyRoutes.js';
 import sampleRoutes from './routes/sampleRoutes.js';
 
-export function createApp() {
+export function createApp({
+  analyzeRouter = analyzeRoutes,
+  historyRouter = historyRoutes,
+} = {}) {
   const app = express();
 
   app.disable('x-powered-by');
@@ -51,8 +54,8 @@ export function createApp() {
 
   app.use('/api/health', healthRoutes);
   app.use('/api/samples', sampleRoutes);
-  app.use('/api/analyze', analyzeRoutes);
-  app.use('/api/history', historyRoutes);
+  app.use('/api/analyze', analyzeRouter);
+  app.use('/api/history', historyRouter);
 
   app.use(notFoundHandler);
   app.use(errorHandler);

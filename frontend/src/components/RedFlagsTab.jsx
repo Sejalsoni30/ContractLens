@@ -1,5 +1,6 @@
 import { AnimatePresence, motion } from 'framer-motion';
 import {
+  AlertTriangle,
   Check,
   ChevronDown,
   Copy,
@@ -114,6 +115,8 @@ export function RedFlagsTab({
           {filteredFlags.map((flag) => {
             const isOpen = expandedIds.has(flag.id);
             const isSelectedForEmail = selectedFlagIds.has(flag.id);
+            const isUnverified =
+              flag.verification_status === 'Unverified' || flag.quote_verified === false;
 
             return (
               <div
@@ -146,9 +149,10 @@ export function RedFlagsTab({
                         <span className="rounded-md bg-zinc-100 px-1.5 py-0.5 text-[10px] font-medium text-zinc-600 dark:bg-zinc-800 dark:text-zinc-400">
                           {flag.category}
                         </span>
-                        {flag.quote_verified === false && (
-                          <span className="rounded-md border border-zinc-200 px-1.5 py-0.5 text-[10px] text-zinc-500 dark:border-zinc-700">
-                            Quote unverified
+                        {isUnverified && (
+                          <span className="inline-flex items-center gap-1 rounded-md border border-amber-200 bg-amber-50 px-1.5 py-0.5 text-[10px] font-semibold text-amber-800 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-300">
+                            <AlertTriangle className="h-2.5 w-2.5" />
+                            Unverified
                           </span>
                         )}
                       </div>
@@ -175,19 +179,20 @@ export function RedFlagsTab({
                       className="overflow-hidden border-t border-zinc-100 dark:border-zinc-800/80"
                     >
                       <div className="space-y-3.5 p-3.5 pt-3 text-xs">
-                        {/* Verbatim Quote */}
-                        <div className="rounded-lg border border-zinc-200/80 bg-zinc-50 p-3 dark:border-zinc-800 dark:bg-zinc-950/60">
-                          <div className="mb-1.5 flex items-center justify-between gap-2">
-                            <span className="flex items-center gap-1 text-[11px] font-semibold text-zinc-600 dark:text-zinc-400">
-                              <MessageSquareQuote className="h-3.5 w-3.5" />
-                              Verbatim Source Quote
-                            </span>
-                            {flag.verbatim_quote && (
+                        {/* Verbatim Quote (or Unverified removal notice) */}
+                        {!isUnverified && flag.verbatim_quote ? (
+                          <div className="rounded-lg border border-zinc-200/80 bg-zinc-50 p-3 dark:border-zinc-800 dark:bg-zinc-950/60">
+                            <div className="mb-1.5 flex items-center justify-between gap-2">
+                              <span className="flex items-center gap-1 text-[11px] font-semibold text-zinc-600 dark:text-zinc-400">
+                                <MessageSquareQuote className="h-3.5 w-3.5" />
+                                Verified Verbatim Quote
+                              </span>
                               <button
                                 type="button"
                                 onClick={() =>
                                   onLocateQuote({
                                     quote: flag.verbatim_quote,
+                                    position: flag.quote_position,
                                     label: flag.clause_title,
                                   })
                                 }
@@ -196,12 +201,17 @@ export function RedFlagsTab({
                                 <LocateFixed className="h-3 w-3" />
                                 Locate in document
                               </button>
-                            )}
+                            </div>
+                            <blockquote className="font-mono text-[11px] leading-relaxed text-zinc-700 dark:text-zinc-300">
+                              &ldquo;{flag.verbatim_quote}&rdquo;
+                            </blockquote>
                           </div>
-                          <blockquote className="font-mono text-[11px] leading-relaxed text-zinc-700 dark:text-zinc-300">
-                            &ldquo;{flag.verbatim_quote || 'No verbatim quote provided'}&rdquo;
-                          </blockquote>
-                        </div>
+                        ) : (
+                          <div className="rounded-lg border border-amber-200/80 bg-amber-50/70 p-3 text-[11px] text-amber-900 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-200">
+                            <strong>Unverified:</strong> No verbatim quote in the source text
+                            matched this AI-flagged claim, so the unverified quotation was removed.
+                          </div>
+                        )}
 
                         {/* Plain-English Risk */}
                         <div>

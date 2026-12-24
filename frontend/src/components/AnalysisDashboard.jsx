@@ -4,6 +4,7 @@ import {
   Download,
   GitCompare,
   Loader2,
+  Lock,
   Plus,
   Printer,
   Sparkles,
@@ -16,10 +17,12 @@ import { ExecutiveSummaryCard } from './ExecutiveSummaryCard.jsx';
 import { IntelligenceTabs } from './IntelligenceTabs.jsx';
 import { KpiStrip } from './KpiStrip.jsx';
 import { NegotiationEmailPanel } from './NegotiationEmailPanel.jsx';
+import { ScoreBreakdownCard } from './ScoreBreakdownCard.jsx';
 
 export function AnalysisDashboard({
   record,
   health,
+  authState,
   onUpdatePersistence,
   onNewAnalysis,
   onOpenCompare,
@@ -32,7 +35,6 @@ export function AnalysisDashboard({
   const [saving, setSaving] = useState(false);
   const [saveFeedback, setSaveFeedback] = useState('');
 
-  // Auto-select High severity flags for the negotiation email generator
   const [selectedFlagIds, setSelectedFlagIds] = useState(() => {
     const highFlags = analysis.red_flags.filter((f) => f.severity === 'High');
     const defaults = highFlags.length > 0 ? highFlags : analysis.red_flags.slice(0, 2);
@@ -52,8 +54,8 @@ export function AnalysisDashboard({
     setSaveFeedback('');
   }, [record]);
 
-  const handleLocateQuote = ({ quote, label }) => {
-    setActiveHighlight({ quote, label, nonce: Date.now() });
+  const handleLocateQuote = ({ quote, position, label }) => {
+    setActiveHighlight({ quote, position: position || null, label, nonce: Date.now() });
   };
 
   const handleQuickFilterSeverity = (sev) => {
@@ -99,6 +101,8 @@ export function AnalysisDashboard({
   };
 
   const firestoreAvailable = health?.firestore?.available;
+  const authReady = authState?.status === 'signed_in';
+  const maskedTotal = meta?.piiMasking?.totalMasked || 0;
 
   return (
     <div className="no-print mx-auto max-w-[1440px] space-y-5 px-4 py-6 sm:px-6">
@@ -118,6 +122,12 @@ export function AnalysisDashboard({
             <span className="rounded-md bg-zinc-100 px-2 py-0.5 text-[11px] font-medium text-zinc-600 uppercase dark:bg-zinc-800 dark:text-zinc-400">
               {sourceType}
             </span>
+            {maskedTotal > 0 && (
+              <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[11px] font-medium text-emerald-700 dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-300">
+                <Lock className="h-3 w-3" />
+                {maskedTotal} PII {maskedTotal === 1 ? 'item' : 'items'} masked
+              </span>
+            )}
           </div>
           {saveFeedback && (
             <p className="text-xs text-rose-600 dark:text-rose-400">{saveFeedback}</p>
@@ -130,7 +140,7 @@ export function AnalysisDashboard({
               <BookmarkCheck className="h-3.5 w-3.5" />
               Saved to History
             </span>
-          ) : firestoreAvailable ? (
+          ) : firestoreAvailable && authReady ? (
             <button
               type="button"
               disabled={saving}
@@ -190,6 +200,9 @@ export function AnalysisDashboard({
         meta={meta}
         onQuickFilterSeverity={handleQuickFilterSeverity}
       />
+
+      {/* Deterministic Risk Score Breakdown */}
+      <ScoreBreakdownCard scoreBreakdown={analysis.score_breakdown} />
 
       {/* Executive Summary */}
       <ExecutiveSummaryCard bullets={analysis.executive_summary} />

@@ -6,10 +6,12 @@ import {
   FileText,
   Loader2,
   RefreshCw,
+  ShieldCheck,
   Trash2,
 } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { deleteHistoryItem, fetchHistory, fetchHistoryItem } from '../services/api.js';
+import { ensureAnonymousUser } from '../services/firebaseAuth.js';
 
 function getScoreBadgeClass(score) {
   if (score >= 65) {
@@ -21,7 +23,7 @@ function getScoreBadgeClass(score) {
   return 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-900/60 dark:bg-emerald-950/50 dark:text-emerald-300';
 }
 
-export function HistoryView({ onOpenRecord, onGoToAnalyze }) {
+export function HistoryView({ authState, onOpenRecord, onGoToAnalyze }) {
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [errorState, setErrorState] = useState(null);
@@ -32,7 +34,21 @@ export function HistoryView({ onOpenRecord, onGoToAnalyze }) {
   const loadHistory = useCallback(async () => {
     setLoading(true);
     setErrorState(null);
+
+    if (authState?.status === 'unconfigured') {
+      setErrorState({
+        code: 'FIREBASE_CLIENT_UNCONFIGURED',
+        message:
+          'Firebase client config (VITE_FIREBASE_API_KEY, VITE_FIREBASE_AUTH_DOMAIN, VITE_FIREBASE_PROJECT_ID) is not configured for Anonymous Auth.',
+      });
+      setLoading(false);
+      return;
+    }
+
     try {
+      if (authState?.status !== 'signed_in') {
+        await ensureAnonymousUser();
+      }
       const data = await fetchHistory(40);
       setItems(data.items || []);
     } catch (err) {
@@ -43,7 +59,7 @@ export function HistoryView({ onOpenRecord, onGoToAnalyze }) {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [authState?.status]);
 
   useEffect(() => {
     loadHistory();
@@ -96,11 +112,12 @@ export function HistoryView({ onOpenRecord, onGoToAnalyze }) {
         <div>
           <h1 className="flex items-center gap-2 text-2xl font-bold tracking-tight text-zinc-900 dark:text-zinc-50">
             <Database className="h-5 w-5 text-indigo-500" />
-            Saved Analysis History
+            Private Saved History
           </h1>
-          <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
-            Revisit previous contract risk reports stored in Firebase Firestore (text &amp; analysis
-            data only; binary uploads are never stored).
+          <p className="mt-1 flex items-center gap-1.5 text-sm text-zinc-600 dark:text-zinc-400">
+            <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-500" />
+            Scoped strictly to your Firebase Anonymous Auth session UID (binary uploads &amp; raw PII
+            are never stored).
           </p>
         </div>
 
@@ -118,7 +135,7 @@ export function HistoryView({ onOpenRecord, onGoToAnalyze }) {
       {loading ? (
         <div className="flex items-center justify-center rounded-2xl border border-zinc-200 bg-white py-16 text-sm text-zinc-500 dark:border-zinc-800 dark:bg-[#11141B]">
           <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-          Loading saved analyses from Firestore...
+          Loading your analyses from Firestore...
         </div>
       ) : errorState ? (
         <div className="rounded-2xl border border-amber-200 bg-amber-50/70 p-6 dark:border-amber-900/50 dark:bg-amber-950/30">
@@ -126,26 +143,24 @@ export function HistoryView({ onOpenRecord, onGoToAnalyze }) {
             <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-amber-600 dark:text-amber-400" />
             <div className="space-y-2 text-sm text-amber-900 dark:text-amber-200">
               <p className="font-semibold">
-                {errorState.code === 'FIRESTORE_NOT_CONFIGURED'
-                  ? 'Firebase History Not Configured'
-                  : 'History Unavailable'}
+                {errorState.code === 'FIRESTORE_NOT_CONFIGURED' ||
+                errorState.code === 'FIREBASE_CLIENT_UNCONFIGURED'
+                  ? 'Firebase Auth & History Not Configured'
+                  : errorState.code === 'AUTH_REQUIRED' || errorState.code === 'INVALID_AUTH_TOKEN'
+                    ? 'Anonymous Session Required'
+                    : 'History Unavailable'}
               </p>
               <p className="text-xs leading-relaxed opacity-90">{errorState.message}</p>
               <p className="text-xs opacity-80">
-                You can still analyze contracts, run one-click demo contracts, export Markdown, and
-                print PDFs without Firebase configured. To enable Firestore history, add{' '}
+                You can still use &ldquo;Analyze without saving&rdquo;, run demo contracts, export
+                Markdown, and print PDFs. To enable private per-user history, enable{' '}
+                <strong>Anonymous Sign-In</strong> in Firebase Auth, add{' '}
                 <code className="rounded bg-amber-100 px-1 py-0.5 font-mono text-[11px] dark:bg-amber-900/60">
-                  FIREBASE_PROJECT_ID
-                </code>
-                ,{' '}
-                <code className="rounded bg-amber-100 px-1 py-0.5 font-mono text-[11px] dark:bg-amber-900/60">
-                  FIREBASE_CLIENT_EMAIL
-                </code>
-                , and{' '}
-                <code className="rounded bg-amber-100 px-1 py-0.5 font-mono text-[11px] dark:bg-amber-900/60">
-                  FIREBASE_PRIVATE_KEY
+                  VITE_FIREBASE_*
                 </code>{' '}
-                to your backend environment variables.
+                in <code className="font-mono text-[11px]">frontend/.env</code>, and configure{' '}
+                <code className="font-mono text-[11px]">FIREBASE_*</code> Admin credentials in{' '}
+                <code className="font-mono text-[11px]">backend/.env</code>.
               </p>
             </div>
           </div>
@@ -154,11 +169,11 @@ export function HistoryView({ onOpenRecord, onGoToAnalyze }) {
         <div className="rounded-2xl border border-dashed border-zinc-300 bg-white p-12 text-center dark:border-zinc-800 dark:bg-[#11141B]">
           <FileText className="mx-auto h-8 w-8 text-zinc-400" />
           <h2 className="mt-3 text-base font-semibold text-zinc-900 dark:text-zinc-100">
-            No saved analyses yet
+            No saved analyses for your session yet
           </h2>
           <p className="mx-auto mt-1 max-w-md text-xs text-zinc-500 dark:text-zinc-400">
-            Analyze a contract or try one of the built-in demo contracts to save your first report
-            to Firestore.
+            Analyze a contract without checking &ldquo;Analyze without saving&rdquo; to persist your
+            private report here. Legacy ownerless records are hidden automatically.
           </p>
           <button
             type="button"

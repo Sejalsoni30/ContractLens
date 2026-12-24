@@ -20,6 +20,28 @@ export function generateMarkdownReport(record) {
     `## Executive Summary`,
     ``,
     ...analysis.executive_summary.map((bullet) => `- ${bullet}`),
+    ...(analysis.score_breakdown
+      ? [
+          ``,
+          `## Risk Score Breakdown`,
+          ``,
+          `${analysis.score_breakdown.methodology}`,
+          ``,
+          `| Clause | Category | Severity | Formula | Points |`,
+          `| --- | --- | --- | --- | --- |`,
+          ...analysis.score_breakdown.items.map(
+            (item) =>
+              `| ${item.clause_title} | ${item.matched_category} | ${item.severity} | ${item.base_points} × ${item.category_weight}x | +${item.points} |`
+          ),
+          ...(analysis.score_breakdown.missing_protections_points > 0
+            ? [
+                `| Missing Protections (${analysis.score_breakdown.missing_protections_count}) | Omitted Safeguards | — | min(10, ${analysis.score_breakdown.missing_protections_count} × 2) | +${analysis.score_breakdown.missing_protections_points} |`,
+              ]
+            : []),
+          ``,
+          `**Raw Total:** ${analysis.score_breakdown.raw_total} · **Final Score:** ${analysis.score_breakdown.final_score} / 100`,
+        ]
+      : []),
     ``,
     `## Key Facts`,
     ``,
@@ -27,10 +49,12 @@ export function generateMarkdownReport(record) {
     `| --- | --- | --- |`,
     ...analysis.key_facts.map((fact) => {
       const safeVal = String(fact.value || '').replace(/\|/g, '\\|').replace(/\n/g, ' ');
-      const safeQuote = fact.source_quote
-        ? `"${String(fact.source_quote).replace(/\|/g, '\\|').replace(/\n/g, ' ')}"`
-        : '_Not stated / no verbatim quote_';
-      return `| ${fact.label} | ${safeVal} | ${safeQuote} |`;
+      const verified = fact.verification_status !== 'Unverified' && fact.quote_verified !== false;
+      const safeQuote =
+        verified && fact.source_quote
+          ? `"${String(fact.source_quote).replace(/\|/g, '\\|').replace(/\n/g, ' ')}"`
+          : '_Unverified / no verbatim quote matched_';
+      return `| ${fact.label}${verified ? '' : ' (Unverified)'} | ${safeVal} | ${safeQuote} |`;
     }),
     ``,
     `## Red Flags (${analysis.red_flags.length})`,
@@ -42,10 +66,15 @@ export function generateMarkdownReport(record) {
     lines.push(``);
   } else {
     analysis.red_flags.forEach((flag, idx) => {
-      lines.push(`### ${idx + 1}. [${flag.severity}] ${flag.clause_title} (${flag.category})`);
+      const isUnverified = flag.verification_status === 'Unverified' || flag.quote_verified === false;
+      lines.push(
+        `### ${idx + 1}. [${flag.severity}] ${flag.clause_title} (${flag.category})${isUnverified ? ' — Unverified' : ''}`
+      );
       lines.push(``);
       lines.push(`- **Verbatim Quote:**`);
-      lines.push(`  > ${flag.verbatim_quote || '_No verbatim quote located_'}`);
+      lines.push(
+        `  > ${!isUnverified && flag.verbatim_quote ? flag.verbatim_quote : '_Removed (unverified against document text)_'}`
+      );
       lines.push(`- **Plain-English Risk:** ${flag.plain_english_risk}`);
       lines.push(`- **Negotiation Question:** ${flag.negotiation_question}`);
       lines.push(`- **Safer Counter-Clause Draft:**`);

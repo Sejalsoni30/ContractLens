@@ -1,3 +1,5 @@
+import { getCurrentIdToken } from './firebaseAuth.js';
+
 const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000').replace(/\/+$/, '');
 
 export class ApiError extends Error {
@@ -8,6 +10,16 @@ export class ApiError extends Error {
     this.code = code;
     this.details = details;
   }
+}
+
+async function buildAuthHeaders(extra = {}) {
+  const token = await getCurrentIdToken();
+  return token
+    ? {
+        ...extra,
+        Authorization: `Bearer ${token}`,
+      }
+    : { ...extra };
 }
 
 async function parseResponse(response) {
@@ -40,59 +52,82 @@ export async function fetchSamples() {
   return parseResponse(res);
 }
 
-export async function analyzeUploadedFile({ file, title, saveToHistory = true }) {
+export async function analyzeUploadedFile({ file, title, analyzeWithoutSaving = false }) {
   const formData = new FormData();
   formData.append('file', file);
   if (title) formData.append('title', title);
-  formData.append('saveToHistory', String(saveToHistory));
+  formData.append('analyzeWithoutSaving', String(analyzeWithoutSaving));
+  formData.append('saveToHistory', String(!analyzeWithoutSaving));
 
+  const headers = await buildAuthHeaders();
   const res = await fetch(`${API_BASE_URL}/api/analyze`, {
     method: 'POST',
+    headers,
     body: formData,
   });
   return parseResponse(res);
 }
 
-export async function analyzePastedText({ contractText, title, saveToHistory = true }) {
+export async function analyzePastedText({ contractText, title, analyzeWithoutSaving = false }) {
+  const headers = await buildAuthHeaders({ 'Content-Type': 'application/json' });
   const res = await fetch(`${API_BASE_URL}/api/analyze`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ contractText, title, saveToHistory }),
+    headers,
+    body: JSON.stringify({
+      contractText,
+      title,
+      analyzeWithoutSaving,
+      saveToHistory: !analyzeWithoutSaving,
+    }),
   });
   return parseResponse(res);
 }
 
-export async function analyzeSampleContract({ sampleId, saveToHistory = true }) {
+export async function analyzeSampleContract({ sampleId, analyzeWithoutSaving = false }) {
+  const headers = await buildAuthHeaders({ 'Content-Type': 'application/json' });
   const res = await fetch(`${API_BASE_URL}/api/analyze`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ sampleId, saveToHistory }),
+    headers,
+    body: JSON.stringify({
+      sampleId,
+      analyzeWithoutSaving,
+      saveToHistory: !analyzeWithoutSaving,
+    }),
   });
   return parseResponse(res);
 }
 
 export async function fetchHistory(limit = 30) {
-  const res = await fetch(`${API_BASE_URL}/api/history?limit=${encodeURIComponent(limit)}`);
+  const headers = await buildAuthHeaders();
+  const res = await fetch(`${API_BASE_URL}/api/history?limit=${encodeURIComponent(limit)}`, {
+    headers,
+  });
   return parseResponse(res);
 }
 
 export async function fetchHistoryItem(id) {
-  const res = await fetch(`${API_BASE_URL}/api/history/${encodeURIComponent(id)}`);
+  const headers = await buildAuthHeaders();
+  const res = await fetch(`${API_BASE_URL}/api/history/${encodeURIComponent(id)}`, {
+    headers,
+  });
   return parseResponse(res);
 }
 
 export async function saveHistoryItem(payload) {
+  const headers = await buildAuthHeaders({ 'Content-Type': 'application/json' });
   const res = await fetch(`${API_BASE_URL}/api/history`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers,
     body: JSON.stringify(payload),
   });
   return parseResponse(res);
 }
 
 export async function deleteHistoryItem(id) {
+  const headers = await buildAuthHeaders();
   const res = await fetch(`${API_BASE_URL}/api/history/${encodeURIComponent(id)}`, {
     method: 'DELETE',
+    headers,
   });
   return parseResponse(res);
 }

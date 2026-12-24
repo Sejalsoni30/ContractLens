@@ -3,8 +3,9 @@ function escapeRegex(str) {
 }
 
 /**
- * Normalizes minor typography variations (smart quotes, dashes, whitespace)
- * so we can locate the exact verbatim slice inside the original contract text.
+ * Normalizes spacing and line-break variations (spaces, tabs, CR/LF)
+ * plus minor smart-quote / dash typography differences so quotes from Gemini
+ * resolve back to exact character offsets inside the supplied contract text.
  */
 function buildFlexibleQuoteRegex(quote) {
   const cleaned = quote.trim();
@@ -41,8 +42,8 @@ function isNonQuotePlaceholder(quote) {
 }
 
 export function locateVerbatimInContract(quote, contractText) {
-  if (isNonQuotePlaceholder(quote)) {
-    return { matched: false, exactQuote: '', isPlaceholder: true };
+  if (isNonQuotePlaceholder(quote) || !contractText) {
+    return { matched: false, exactQuote: '', startIndex: null, endIndex: null, isPlaceholder: true };
   }
 
   const trimmed = quote.trim();
@@ -53,89 +54,121 @@ export function locateVerbatimInContract(quote, contractText) {
       exactQuote: contractText.slice(exactIdx, exactIdx + trimmed.length),
       startIndex: exactIdx,
       endIndex: exactIdx + trimmed.length,
+      isPlaceholder: false,
     };
   }
 
-  // Fallback: match ignoring whitespace / newline wrapping / curly quote differences,
-  // and return the ACTUAL raw slice from contractText so highlighting is exact.
+  // Tolerate spaces, line breaks, tabs, and smart-quote/dash typography differences,
+  // returning the exact raw slice and matched character positions in contractText.
   const regex = buildFlexibleQuoteRegex(trimmed);
   if (regex) {
     const match = contractText.match(regex);
-    if (match && match[0]) {
+    if (match && match[0] && typeof match.index === 'number') {
+      const startIndex = match.index;
+      const endIndex = startIndex + match[0].length;
       return {
         matched: true,
-        exactQuote: match[0],
-        startIndex: match.index ?? 0,
-        endIndex: (match.index ?? 0) + match[0].length,
+        exactQuote: contractText.slice(startIndex, endIndex),
+        startIndex,
+        endIndex,
+        isPlaceholder: false,
       };
     }
   }
 
   return {
     matched: false,
-    exactQuote: trimmed,
+    exactQuote: '',
+    startIndex: null,
+    endIndex: null,
     isPlaceholder: false,
   };
 }
 
 export function verifyAndBuildCitations(analysis, contractText) {
   const citationMap = new Map();
+  let removedUnverifiedCount = 0;
 
-  const registerCitation = (quoteText, referenceLabel) => {
+  const registerVerifiedCitation = (quoteText, referenceLabel) => {
     const match = locateVerbatimInContract(quoteText, contractText);
-    if (match.isPlaceholder || !match.exactQuote) {
-      return { quote: '', verified: false };
+    if (!match.matched || !match.exactQuote) {
+      if (!match.isPlaceholder && quoteText && quoteText.trim()) {
+        removedUnverifiedCount += 1;
+      }
+      return {
+        quote: '',
+        verified: false,
+        verificationStatus: 'Unverified',
+        position: null,
+      };
     }
 
-    const key = match.exactQuote;
-    if (!citationMap.has(key)) {
-      citationMap.set(key, {
-        quote: key,
+    const posKey = `${match.startIndex}:${match.endIndex}`;
+    if (!citationMap.has(posKey)) {
+      citationMap.set(posKey, {
+        quote: match.exactQuote,
         referenced_by: new Set([referenceLabel]),
-        verified: match.matched,
+        verified: true,
+        start_index: match.startIndex,
+        end_index: match.endIndex,
       });
     } else {
-      citationMap.get(key).referenced_by.add(referenceLabel);
+      citationMap.get(posKey).referenced_by.add(referenceLabel);
     }
 
     return {
-      quote: key,
-      verified: match.matched,
+      quote: match.exactQuote,
+      verified: true,
+      verificationStatus: 'Verified',
+      position: { start: match.startIndex, end: match.endIndex },
     };
   };
 
   const verifiedKeyFacts = analysis.key_facts.map((fact) => {
-    const res = registerCitation(fact.source_quote, `Key Fact: ${fact.label}`);
+    const res = registerVerifiedCitation(fact.source_quote, `Key Fact: ${fact.label}`);
     return {
       label: fact.label,
       value: fact.value,
-      source_quote: res.quote,
+      source_quote: res.verified ? res.quote : '',
       quote_verified: res.verified,
+      verification_status: res.verificationStatus,
+      quote_position: res.position,
     };
   });
 
   const verifiedRedFlags = analysis.red_flags.map((flag, idx) => {
     const id = flag.id || `RF-${idx + 1}`;
-    const res = registerCitation(flag.verbatim_quote, `Red Flag (${flag.severity}): ${flag.clause_title}`);
+    const res = registerVerifiedCitation(
+      flag.verbatim_quote,
+      `Red Flag (${flag.severity}): ${flag.clause_title}`
+    );
     return {
       ...flag,
       id,
-      verbatim_quote: res.quote || flag.verbatim_quote,
+      verbatim_quote: res.verified ? res.quote : '',
       quote_verified: res.verified,
+      verification_status: res.verificationStatus,
+      quote_position: res.position,
     };
   });
 
-  // Also check any standalone model citations and merge if verified & not duplicate
   for (const rawCit of analysis.citations || []) {
     const quoteStr = typeof rawCit === 'string' ? rawCit : rawCit?.quote || '';
     if (!quoteStr) continue;
     const match = locateVerbatimInContract(quoteStr, contractText);
-    if (match.matched && match.exactQuote && !citationMap.has(match.exactQuote)) {
-      citationMap.set(match.exactQuote, {
-        quote: match.exactQuote,
-        referenced_by: new Set(['Supporting Analysis Citation']),
-        verified: true,
-      });
+    if (match.matched && match.exactQuote) {
+      const posKey = `${match.startIndex}:${match.endIndex}`;
+      if (!citationMap.has(posKey)) {
+        citationMap.set(posKey, {
+          quote: match.exactQuote,
+          referenced_by: new Set(['Supporting Analysis Citation']),
+          verified: true,
+          start_index: match.startIndex,
+          end_index: match.endIndex,
+        });
+      }
+    } else if (!match.isPlaceholder && quoteStr.trim()) {
+      removedUnverifiedCount += 1;
     }
   }
 
@@ -143,18 +176,19 @@ export function verifyAndBuildCitations(analysis, contractText) {
     index: idx + 1,
     quote: entry.quote,
     referenced_by: Array.from(entry.referenced_by),
-    verified: entry.verified,
+    verified: true,
+    start_index: entry.start_index,
+    end_index: entry.end_index,
   }));
 
-  const verifiedCount = citations.filter((c) => c.verified).length;
-  const unverifiedCount = citations.length - verifiedCount;
-
-  const clampedScore = Math.max(0, Math.min(100, Math.round(analysis.overall_risk_score)));
+  const unverifiedClaimsCount =
+    verifiedKeyFacts.filter((f) => !f.quote_verified).length +
+    verifiedRedFlags.filter((f) => !f.quote_verified).length;
 
   return {
     analysis: {
       document_type: analysis.document_type,
-      overall_risk_score: clampedScore,
+      overall_risk_score: analysis.overall_risk_score,
       risk_verdict: analysis.risk_verdict,
       executive_summary: analysis.executive_summary,
       key_facts: verifiedKeyFacts,
@@ -164,8 +198,9 @@ export function verifyAndBuildCitations(analysis, contractText) {
     },
     verificationStats: {
       totalCitations: citations.length,
-      verifiedCitations: verifiedCount,
-      unverifiedCitations: unverifiedCount,
+      verifiedCitations: citations.length,
+      unverifiedCitationsRemoved: removedUnverifiedCount,
+      unverifiedClaimsCount,
     },
   };
 }

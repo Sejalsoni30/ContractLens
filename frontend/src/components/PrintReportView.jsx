@@ -58,15 +58,21 @@ export function PrintReportView({ record }) {
             </tr>
           </thead>
           <tbody>
-            {analysis.key_facts.map((fact, idx) => (
-              <tr key={idx} className="print-break-avoid border-b border-zinc-200 align-top">
-                <td className="p-2 font-semibold">{fact.label}</td>
-                <td className="p-2">{fact.value}</td>
-                <td className="p-2 font-mono text-[11px] text-zinc-700">
-                  {fact.source_quote ? `"${fact.source_quote}"` : 'Not stated in contract'}
-                </td>
-              </tr>
-            ))}
+            {analysis.key_facts.map((fact, idx) => {
+              const verified = fact.verification_status !== 'Unverified' && fact.quote_verified !== false;
+              return (
+                <tr key={idx} className="print-break-avoid border-b border-zinc-200 align-top">
+                  <td className="p-2 font-semibold">
+                    {fact.label}
+                    {!verified && ' (Unverified)'}
+                  </td>
+                  <td className="p-2">{fact.value}</td>
+                  <td className="p-2 font-mono text-[11px] text-zinc-700">
+                    {verified && fact.source_quote ? `"${fact.source_quote}"` : 'Unverified / not stated'}
+                  </td>
+                </tr>
+              );
+            })}
           </tbody>
         </table>
       </section>
@@ -76,25 +82,32 @@ export function PrintReportView({ record }) {
           Red Flags ({analysis.red_flags.length})
         </h2>
         <div className="mt-3 space-y-4">
-          {analysis.red_flags.map((flag, idx) => (
-            <div key={flag.id || idx} className="print-break-avoid rounded border border-zinc-300 p-3 text-xs">
-              <p className="font-bold">
-                [{flag.severity}] {flag.clause_title} ({flag.category})
-              </p>
-              <p className="mt-1.5 font-mono text-[11px] text-zinc-700">
-                Quote: &ldquo;{flag.verbatim_quote}&rdquo;
-              </p>
-              <p className="mt-1.5">
-                <strong>Plain-English Risk:</strong> {flag.plain_english_risk}
-              </p>
-              <p className="mt-1">
-                <strong>Negotiation Question:</strong> {flag.negotiation_question}
-              </p>
-              <p className="mt-1">
-                <strong>Safer Counter-Clause:</strong> &ldquo;{flag.safer_rewrite}&rdquo;
-              </p>
-            </div>
-          ))}
+            {analysis.red_flags.map((flag, idx) => {
+            const isUnverified = flag.verification_status === 'Unverified' || flag.quote_verified === false;
+            return (
+              <div key={flag.id || idx} className="print-break-avoid rounded border border-zinc-300 p-3 text-xs">
+                <p className="font-bold">
+                  [{flag.severity}] {flag.clause_title} ({flag.category})
+                  {isUnverified ? ' — Unverified' : ''}
+                </p>
+                <p className="mt-1.5 font-mono text-[11px] text-zinc-700">
+                  Quote:{' '}
+                  {!isUnverified && flag.verbatim_quote
+                    ? `"${flag.verbatim_quote}"`
+                    : 'Unverified (removed)'}
+                </p>
+                <p className="mt-1.5">
+                  <strong>Plain-English Risk:</strong> {flag.plain_english_risk}
+                </p>
+                <p className="mt-1">
+                  <strong>Negotiation Question:</strong> {flag.negotiation_question}
+                </p>
+                <p className="mt-1">
+                  <strong>Safer Counter-Clause:</strong> &ldquo;{flag.safer_rewrite}&rdquo;
+                </p>
+              </div>
+            );
+          })}
         </div>
       </section>
 
