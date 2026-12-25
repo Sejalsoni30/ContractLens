@@ -7,6 +7,32 @@
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 }
 
+:root {
+  --sv-accent: #ff8a1f;
+  --sv-accent-hot: #ff7a0a;
+  --sv-accent-ink: #1d0c00;
+  --sv-accent-text: #c2560a;
+  --sv-shell: #1c1c1d;
+  --sv-canvas: #f2ede4;
+  --sv-paper: #f8f4ee;
+  --sv-paper-alt: #fcfaf6;
+  --sv-line: #d6cdc0;
+  --sv-muted: #5c5955;
+  --sv-strong: #0d0d0c;
+  --sv-ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.dark {
+  --sv-shell: #08080a;
+  --sv-canvas: #0b0b0d;
+  --sv-paper: #161618;
+  --sv-paper-alt: #1d1d20;
+  --sv-line: #2d2d32;
+  --sv-muted: #9d9da3;
+  --sv-strong: #f6f6f7;
+  --sv-accent-text: #ff9a3c;
+}
+
 @layer base {
   html {
     font-family: var(--font-sans);
@@ -14,7 +40,170 @@
   }
 
   body {
+    background-color: var(--sv-canvas);
+    color: var(--sv-strong);
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    overflow-x: clip;
+  }
+
+  ::selection {
+    background: var(--sv-accent);
+    color: var(--sv-accent-ink);
+  }
+}
+
+/* Dotted architectural grid inspired by Security Valley */
+.sv-dot-grid {
+  background-image: radial-gradient(circle, rgba(145, 134, 118, 0.28) 1px, transparent 1px);
+  background-size: 18px 18px;
+}
+
+.dark .sv-dot-grid {
+  background-image: radial-gradient(circle, rgba(255, 255, 255, 0.08) 1px, transparent 1px);
+}
+
+/* Kinetic masked line rise */
+.sv-rise {
+  display: block;
+  overflow: hidden;
+  padding-bottom: 0.08em;
+}
+
+.sv-rise > span {
+  display: block;
+  animation: svRise 0.85s var(--sv-ease) backwards;
+}
+
+.sv-rise-delay > span {
+  animation-delay: 0.12s;
+}
+
+@keyframes svRise {
+  0% {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes svFlow {
+  to {
+    stroke-dashoffset: -24;
+  }
+}
+
+@keyframes svWobble {
+  0%, 100% {
+    transform: translateY(1px) rotate(-0.8deg);
+  }
+  50% {
+    transform: translateY(-2px) rotate(0.8deg);
+  }
+}
+
+.sv-flow-line {
+  stroke-dasharray: 3 9;
+  animation: svFlow 0.9s linear infinite;
+}
+
+.sv-node-wobble {
+  transform-box: fill-box;
+  transform-origin: center bottom;
+  animation: svWobble 2.2s ease-in-out infinite;
+}
+
+/* Left-to-right sweep fill interaction on tactile pills */
+.sv-sweep {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+
+.sv-sweep::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: var(--sv-sweep-bg, var(--sv-accent));
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 0.45s var(--sv-ease);
+}
+
+.sv-sweep:hover:not(:disabled)::before,
+.sv-sweep:focus-visible:not(:disabled)::before {
+  transform: scaleX(1);
+}
+
+/* Tactile bottom-right notch toggle switch */
+.sv-switch {
+  position: relative;
+  width: 52px;
+  height: 30px;
+  border-radius: 9999px;
+  border: 1px solid #5a5a5d;
+  background: #b2341a;
+  flex: none;
+  cursor: pointer;
+  transition: background 0.4s var(--sv-ease), border-color 0.4s var(--sv-ease);
+}
+
+.sv-switch[aria-checked="true"] {
+  background: var(--sv-accent);
+  border-color: var(--sv-accent);
+}
+
+.sv-switch:hover {
+  border-color: #ffffff;
+}
+
+.sv-switch-knob {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 22px;
+  height: 22px;
+  border-radius: 9999px;
+  background: #ffffff;
+  transition: transform 0.4s var(--sv-ease);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+}
+
+.sv-switch[aria-checked="true"] .sv-switch-knob {
+  transform: translateX(22px);
+}
+
+/* Wireframe SVG card flood on hover */
+.sv-outline-card .sv-outline-path {
+  fill: transparent;
+  transition: fill 0.45s var(--sv-ease), stroke 0.45s var(--sv-ease);
+}
+
+@media (hover: hover) {
+  .sv-outline-card:hover .sv-outline-path {
+    fill: var(--sv-accent);
+    stroke: var(--sv-accent);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .sv-rise > span,
+  .sv-flow-line,
+  .sv-node-wobble {
+    animation: none !important;
+  }
+  .sv-sweep::before,
+  .sv-switch,
+  .sv-switch-knob,
+  .sv-outline-card .sv-outline-path {
+    transition: none !important;
   }
 }
 

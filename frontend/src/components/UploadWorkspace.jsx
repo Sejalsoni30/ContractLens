@@ -215,22 +215,23 @@ export function UploadWorkspace({
       <div
         id="analyzer-workspace"
         ref={analyzerRef}
-        className="mx-auto max-w-5xl scroll-mt-16 space-y-5 px-4 py-12 sm:px-6 sm:py-14"
+        className="mx-auto max-w-[1360px] scroll-mt-20 px-3 py-2 sm:px-5"
       >
-        <div className="flex flex-wrap items-end justify-between gap-2">
-          <div>
-            <h2 className="text-xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">
-              Analyze a document
-            </h2>
-            <p className="mt-1 flex items-center gap-1.5 text-xs text-zinc-500 dark:text-zinc-400">
-              <Lock className="h-3 w-3 shrink-0 text-zinc-400" />
-              Aadhaar, PAN, phone, and bank accounts are masked before AI or storage.
-            </p>
+        <div className="space-y-6 rounded-[28px] border border-[#cdc3b4] bg-[#f8f4ee] p-5 sm:rounded-[36px] sm:p-9 dark:border-[#2e2e33] dark:bg-[#151518]">
+          <div className="flex flex-wrap items-end justify-between gap-2 border-b border-[#d6cdc0] pb-4 dark:border-[#2c2c32]">
+            <div>
+              <h2 className="text-xl font-semibold tracking-tight text-[#0d0d0c] sm:text-2xl dark:text-zinc-50">
+                Analyze a document
+              </h2>
+              <p className="mt-1 flex items-center gap-1.5 text-xs text-[#5c5955] dark:text-zinc-400">
+                <Lock className="h-3 w-3 shrink-0 text-[#c2560a] dark:text-[#ff8a1f]" />
+                Aadhaar, PAN, phone, and bank accounts are masked before AI or storage.
+              </p>
+            </div>
+            <span className="rounded-full border border-[#cdc3b4] bg-[#fcfaf6] px-3 py-1 font-mono text-[11px] text-[#5c5955] dark:border-[#2e2e34] dark:bg-[#1c1c20] dark:text-zinc-400">
+              .pdf · .txt · .png · .jpg · .webp
+            </span>
           </div>
-          <span className="font-mono text-[11px] text-zinc-400">
-            .pdf · .txt · .png · .jpg · .webp
-          </span>
-        </div>
 
         {/* Firebase Auth Setup Notice (non-blocking) */}
       {authState?.status === 'error' && authState?.error && (
@@ -245,9 +246,9 @@ export function UploadWorkspace({
 
       {/* OCR / Extraction Review Banner */}
       {extractionBanner && (
-        <div className="flex items-start justify-between gap-3 rounded-xl border border-indigo-200 bg-indigo-50/80 px-4 py-3 text-xs text-indigo-950 dark:border-indigo-900/60 dark:bg-indigo-950/35 dark:text-indigo-100">
+        <div className="flex items-start justify-between gap-3 rounded-2xl border border-[#ff8a1f]/40 bg-[#ff8a1f]/10 px-4 py-3 text-xs text-[#1d0c00] dark:border-[#ff8a1f]/35 dark:bg-[#ff8a1f]/10 dark:text-[#ffe4c7]">
           <div className="flex items-start gap-2.5">
-            <ScanText className="mt-0.5 h-4 w-4 shrink-0 text-indigo-600 dark:text-indigo-400" />
+            <ScanText className="mt-0.5 h-4 w-4 shrink-0 text-[#c2560a] dark:text-[#ff8a1f]" />
             <div className="space-y-0.5">
               <p className="font-semibold">
                 {extractionBanner.ocrApplied
@@ -265,7 +266,7 @@ export function UploadWorkspace({
           <button
             type="button"
             onClick={() => setExtractionBanner(null)}
-            className="rounded-md p-0.5 hover:bg-indigo-100 dark:hover:bg-indigo-900/50"
+            className="rounded-md p-0.5 hover:bg-[#ff8a1f]/20"
           >
             <X className="h-4 w-4" />
           </button>
@@ -298,12 +299,12 @@ export function UploadWorkspace({
       {/* Main Upload + Paste Form */}
       <form
         onSubmit={handleSubmit}
-        className="rounded-2xl border border-zinc-200/80 bg-white p-5 sm:p-6 dark:border-zinc-800 dark:bg-[#111114]"
+        className="rounded-2xl border border-[#cdc3b4] bg-[#fcfaf6] p-5 sm:p-6 dark:border-[#2e2e34] dark:bg-[#1a1a1e]"
       >
         <div className="grid gap-6 lg:grid-cols-12">
           {/* File Dropzone */}
           <div className="space-y-3 lg:col-span-5">
-            <label className="block text-xs font-semibold tracking-wide text-zinc-700 uppercase dark:text-zinc-300">
+            <label className="block font-mono text-xs font-semibold tracking-wider text-[#5c5955] uppercase dark:text-zinc-300">
               1. Upload PDF, TXT, or Photo (OCR)
             </label>
             <div
@@ -314,12 +315,12 @@ export function UploadWorkspace({
               onDragLeave={() => setDragActive(false)}
               onDrop={handleDrop}
               onClick={() => !isExtracting && fileInputRef.current?.click()}
-              className={`flex min-h-[210px] cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed p-5 text-center transition-colors ${
+              className={`flex min-h-[210px] cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed p-5 text-center transition-colors ${
                 dragActive
-                  ? 'border-indigo-500 bg-indigo-50/70 dark:border-indigo-400 dark:bg-indigo-950/30'
+                  ? 'border-[#ff8a1f] bg-[#ff8a1f]/10 dark:border-[#ff8a1f] dark:bg-[#ff8a1f]/15'
                   : selectedFile
-                    ? 'border-emerald-300 bg-emerald-50/50 dark:border-emerald-800 dark:bg-emerald-950/20'
-                    : 'border-zinc-200 bg-zinc-50/70 hover:border-zinc-300 hover:bg-zinc-100/60 dark:border-zinc-800 dark:bg-zinc-900/50 dark:hover:border-zinc-700'
+                    ? 'border-emerald-400 bg-emerald-50/60 dark:border-emerald-800 dark:bg-emerald-950/20'
+                    : 'border-[#cdc3b4] bg-[#f8f4ee]/70 hover:border-[#111112] hover:bg-[#f2ece2] dark:border-[#323238] dark:bg-[#131316] dark:hover:border-[#ff8a1f]/70'
               }`}
             >
               <input
@@ -332,11 +333,11 @@ export function UploadWorkspace({
 
               {isExtracting ? (
                 <div className="space-y-2.5">
-                  <Loader2 className="mx-auto h-8 w-8 animate-spin text-indigo-500" />
-                  <p className="text-sm font-medium text-zinc-800 dark:text-zinc-200">
+                  <Loader2 className="mx-auto h-8 w-8 animate-spin text-[#ff8a1f]" />
+                  <p className="text-sm font-medium text-[#0d0d0c] dark:text-zinc-200">
                     Extracting text (running OCR if scanned)...
                   </p>
-                  <p className="text-xs text-zinc-500 dark:text-zinc-400">
+                  <p className="text-xs text-[#5c5955] dark:text-zinc-400">
                     You will review the extracted text before analysis.
                   </p>
                 </div>
@@ -346,10 +347,10 @@ export function UploadWorkspace({
                     <CheckCircle2 className="h-5 w-5" />
                   </div>
                   <div>
-                    <p className="max-w-[230px] truncate text-sm font-medium text-zinc-900 dark:text-zinc-100">
+                    <p className="max-w-[230px] truncate text-sm font-medium text-[#0d0d0c] dark:text-zinc-100">
                       {selectedFile.name}
                     </p>
-                    <p className="text-xs text-zinc-500 dark:text-zinc-400">
+                    <p className="text-xs text-[#5c5955] dark:text-zinc-400">
                       {(selectedFile.size / 1024).toFixed(1)} KB · Ready
                     </p>
                   </div>
@@ -360,7 +361,7 @@ export function UploadWorkspace({
                         e.stopPropagation();
                         runExtractionPreview(selectedFile);
                       }}
-                      className="inline-flex items-center gap-1 rounded-md border border-indigo-200 bg-indigo-50 px-2.5 py-1 text-xs font-medium text-indigo-700 hover:bg-indigo-100 dark:border-indigo-800 dark:bg-indigo-950/60 dark:text-indigo-300"
+                      className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-[#ff8a1f]/50 bg-[#ff8a1f]/15 px-3 py-1 text-xs font-medium text-[#9e3f06] hover:bg-[#ff8a1f]/25 dark:border-[#ff8a1f]/40 dark:bg-[#ff8a1f]/15 dark:text-[#ffb168]"
                     >
                       <ScanText className="h-3 w-3" /> Extract &amp; Review Text
                     </button>
@@ -371,7 +372,7 @@ export function UploadWorkspace({
                         setSelectedFile(null);
                         if (fileInputRef.current) fileInputRef.current.value = '';
                       }}
-                      className="inline-flex items-center gap-1 rounded-md border border-zinc-200 bg-white px-2.5 py-1 text-xs font-medium text-zinc-700 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300"
+                      className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-[#cdc3b4] bg-white px-3 py-1 text-xs font-medium text-[#44413d] hover:bg-[#f4efe7] dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300"
                     >
                       <X className="h-3 w-3" /> Remove
                     </button>
@@ -379,14 +380,14 @@ export function UploadWorkspace({
                 </div>
               ) : (
                 <div className="space-y-2">
-                  <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-full border border-zinc-200 bg-white text-zinc-600 shadow-2xs dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300">
+                  <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-full border border-[#cdc3b4] bg-white text-[#111112] shadow-2xs dark:border-zinc-700 dark:bg-zinc-800 dark:text-[#ff8a1f]">
                     <UploadCloud className="h-5 w-5" />
                   </div>
                   <div>
-                    <p className="text-sm font-medium text-zinc-800 dark:text-zinc-200">
+                    <p className="text-sm font-medium text-[#0d0d0c] dark:text-zinc-200">
                       Drop PDF, TXT, or Photo here
                     </p>
-                    <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
+                    <p className="mt-1 text-xs text-[#5c5955] dark:text-zinc-400">
                       Supports OCR on scanned PDFs &amp; PNG/JPG/WEBP · Max {maxFileSizeMb} MB
                     </p>
                   </div>
@@ -397,7 +398,7 @@ export function UploadWorkspace({
             <div>
               <label
                 htmlFor="contract-title"
-                className="mb-1 block text-xs font-medium text-zinc-600 dark:text-zinc-400"
+                className="mb-1 block text-xs font-medium text-[#5c5955] dark:text-zinc-400"
               >
                 Optional Label (e.g., &ldquo;Acme Offer Letter&rdquo;)
               </label>
@@ -408,7 +409,7 @@ export function UploadWorkspace({
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 placeholder="Auto-detected from document if empty"
-                className="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-900 placeholder:text-zinc-400 focus:border-indigo-500 focus:outline-none dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-100 dark:placeholder:text-zinc-600"
+                className="w-full rounded-xl border border-[#cdc3b4] bg-[#f8f4ee]/60 px-3.5 py-2 text-sm text-[#0d0d0c] placeholder:text-[#8c8478] focus:border-[#ff8a1f] focus:bg-white focus:outline-none dark:border-[#323238] dark:bg-[#131316] dark:text-zinc-100 dark:placeholder:text-zinc-600"
               />
             </div>
           </div>
@@ -418,12 +419,12 @@ export function UploadWorkspace({
             <div className="flex items-center justify-between">
               <label
                 htmlFor="contract-text-input"
-                className="flex items-center gap-1.5 text-xs font-semibold tracking-wide text-zinc-700 uppercase dark:text-zinc-300"
+                className="flex items-center gap-1.5 font-mono text-xs font-semibold tracking-wider text-[#5c5955] uppercase dark:text-zinc-300"
               >
                 <FileText className="h-3.5 w-3.5" />
                 2. Paste or Review Extracted Text
               </label>
-              <span className="font-mono text-[11px] text-zinc-500 dark:text-zinc-400">
+              <span className="font-mono text-[11px] text-[#5c5955] dark:text-zinc-400">
                 {contractText.length.toLocaleString()} / {maxContractChars.toLocaleString()} chars
               </span>
             </div>
@@ -442,36 +443,36 @@ export function UploadWorkspace({
                   ? `Using uploaded file "${selectedFile.name}". Click "Extract & Review Text" to inspect/edit before analyzing.`
                   : 'Paste your offer letter, freelance contract, NDA, or rental agreement text here...'
               }
-              className="custom-scrollbar w-full flex-1 rounded-xl border border-zinc-200 bg-zinc-50/50 p-3.5 font-mono text-xs leading-relaxed text-zinc-900 placeholder:font-sans placeholder:text-sm placeholder:text-zinc-400 focus:border-indigo-500 focus:bg-white focus:outline-none disabled:cursor-not-allowed disabled:opacity-60 dark:border-zinc-800 dark:bg-zinc-900/60 dark:text-zinc-100 dark:placeholder:text-zinc-600 dark:focus:bg-zinc-900"
+              className="custom-scrollbar w-full flex-1 rounded-2xl border border-[#cdc3b4] bg-[#f8f4ee]/60 p-3.5 font-mono text-xs leading-relaxed text-[#0d0d0c] placeholder:font-sans placeholder:text-sm placeholder:text-[#8c8478] focus:border-[#ff8a1f] focus:bg-white focus:outline-none disabled:cursor-not-allowed disabled:opacity-60 dark:border-[#323238] dark:bg-[#131316] dark:text-zinc-100 dark:placeholder:text-zinc-600 dark:focus:bg-[#16161a]"
             />
           </div>
         </div>
 
         {/* Footer actions */}
-        <div className="mt-5 flex flex-col items-start justify-between gap-4 border-t border-zinc-100 pt-4 md:flex-row md:items-center dark:border-zinc-800/80">
+        <div className="mt-5 flex flex-col items-start justify-between gap-4 border-t border-[#e2d9cb] pt-4 md:flex-row md:items-center dark:border-[#2c2c32]">
           <div className="flex flex-wrap items-center gap-4">
-            <label className="flex cursor-pointer items-center gap-2 text-xs text-zinc-700 dark:text-zinc-300">
+            <label className="flex cursor-pointer items-center gap-2 text-xs text-[#44413d] dark:text-zinc-300">
               <input
                 type="checkbox"
                 checked={analyzeWithoutSaving}
                 onChange={(e) => setAnalyzeWithoutSaving(e.target.checked)}
-                className="h-4 w-4 rounded border-zinc-300 text-indigo-600 focus:ring-indigo-500 dark:border-zinc-700 dark:bg-zinc-900"
+                className="h-4 w-4 rounded border-[#cdc3b4] accent-[#ff8a1f] dark:border-zinc-700 dark:bg-zinc-900"
               />
-              <EyeOff className="h-3.5 w-3.5 text-zinc-500" />
+              <EyeOff className="h-3.5 w-3.5 text-[#5c5955]" />
               <span className="font-medium">Analyze without saving</span>
               {!analyzeWithoutSaving && (!firestoreAvailable || !authReady) && (
-                <span className="text-zinc-400 dark:text-zinc-500">(runs ephemeral)</span>
+                <span className="text-[#7a7369] dark:text-zinc-500">(runs ephemeral)</span>
               )}
             </label>
 
-            <label className="flex cursor-pointer items-center gap-2 text-xs text-zinc-700 dark:text-zinc-300">
+            <label className="flex cursor-pointer items-center gap-2 text-xs text-[#44413d] dark:text-zinc-300">
               <input
                 type="checkbox"
                 checked={includeHindi}
                 onChange={(e) => setIncludeHindi(e.target.checked)}
-                className="h-4 w-4 rounded border-zinc-300 text-indigo-600 focus:ring-indigo-500 dark:border-zinc-700 dark:bg-zinc-900"
+                className="h-4 w-4 rounded border-[#cdc3b4] accent-[#ff8a1f] dark:border-zinc-700 dark:bg-zinc-900"
               />
-              <Languages className="h-3.5 w-3.5 text-indigo-500" />
+              <Languages className="h-3.5 w-3.5 text-[#c2560a] dark:text-[#ff8a1f]" />
               <span className="font-medium">Include हिंदी (Hindi) explanations</span>
             </label>
           </div>
@@ -479,7 +480,8 @@ export function UploadWorkspace({
           <button
             type="submit"
             disabled={isAnalyzing || isExtracting}
-            className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-zinc-900 px-5 py-2.5 text-sm font-medium text-white shadow-xs transition-all hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-60 md:w-auto dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-200"
+            style={{ '--sv-sweep-bg': '#ff8a1f' }}
+            className="sv-sweep inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-full border border-[#111112] bg-[#111112] px-6 py-2.5 text-sm font-semibold text-[#ff8a1f] transition-colors hover:border-[#ff8a1f] hover:text-[#1d0c00] disabled:cursor-not-allowed disabled:opacity-60 md:w-auto dark:border-[#ff8a1f]/40 dark:bg-[#0d0d0f]"
           >
             <FileUp className="h-4 w-4" />
             {extractionBanner ? 'Confirm & Analyze Reviewed Text' : 'Analyze Contract'}
@@ -495,6 +497,7 @@ export function UploadWorkspace({
           onAnalyzeSample({ sampleId: id, analyzeWithoutSaving, includeHindi })
         }
       />
+        </div>
       </div>
 
       {/* Pipeline, Personas, Capabilities Bento & Final CTA */}
