@@ -1,3 +1,4 @@
+import { motion } from 'framer-motion';
 import { ArrowRight } from 'lucide-react';
 
 const HIGHLIGHTS = [
@@ -20,13 +21,23 @@ const HIGHLIGHTS = [
 
 export function LandingFeatureShowcase({ onJumpToAnalyzer, onOpenOfferCompare }) {
   return (
-    <section className="mx-auto max-w-[1360px] px-3 py-6 sm:px-5 sm:py-8">
-      <div className="rounded-[28px] border border-[#cdc3b4] bg-[#f8f4ee] px-5 py-10 sm:rounded-[36px] sm:px-9 sm:py-12 dark:border-[#2e2e33] dark:bg-[#151518]">
+    <motion.section
+      initial={{ opacity: 0, y: 18 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, amount: 0.15 }}
+      transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+      className="mx-auto max-w-[1360px] px-3 py-6 sm:px-5 sm:py-8"
+    >
+      <div className="rounded-[32px] border border-[#cdc3b4] bg-[#f8f4ee]/95 px-5 py-10 shadow-[0_20px_60px_-28px_rgba(0,0,0,0.16)] backdrop-blur-md sm:rounded-[40px] sm:px-9 sm:py-12 dark:border-[#2e2e33] dark:bg-[#151518]/92">
         <div className="grid gap-6 md:grid-cols-3">
-          {HIGHLIGHTS.map((item) => (
-            <div
+          {HIGHLIGHTS.map((item, idx) => (
+            <motion.div
               key={item.index}
-              className="sv-outline-card group relative min-h-[210px] px-6 pt-16 pb-7"
+              initial={{ opacity: 0, y: 14 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.2 }}
+              transition={{ duration: 0.4, delay: idx * 0.08, ease: [0.22, 1, 0.36, 1] }}
+              className="sv-outline-card group relative min-h-[215px] px-6 pt-16 pb-7"
             >
               {/* Notched Wireframe Outline SVG (Security Valley .cards .outline motif) */}
               <svg
@@ -36,7 +47,7 @@ export function LandingFeatureShowcase({ onJumpToAnalyzer, onOpenOfferCompare })
                 className="pointer-events-none absolute inset-0 h-full w-full"
               >
                 <path
-                  d="M 68 2 H 340 Q 358 2 358 20 V 220 Q 358 238 340 238 H 20 Q 2 238 2 220 V 62 Q 2 50 14 50 H 50 Q 62 50 62 38 V 14 Q 62 2 74 2 Z"
+                  d="M 74 2 H 336 Q 358 2 358 24 V 216 Q 358 238 336 238 H 24 Q 2 238 2 216 V 64 Q 2 50 16 50 H 48 Q 62 50 62 36 V 16 Q 62 2 74 2 Z"
                   vectorEffect="non-scaling-stroke"
                   strokeWidth="1.35"
                   className="sv-outline-path stroke-[#1c1c1d] dark:stroke-[#3e3e44]"
@@ -56,7 +67,7 @@ export function LandingFeatureShowcase({ onJumpToAnalyzer, onOpenOfferCompare })
                   {item.body}
                 </p>
               </div>
-            </div>
+            </motion.div>
           ))}
         </div>
 
@@ -82,6 +93,6 @@ export function LandingFeatureShowcase({ onJumpToAnalyzer, onOpenOfferCompare })
           </div>
         </div>
       </div>
-    </section>
+    </motion.section>
   );
 }

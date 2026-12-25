@@ -13,7 +13,7 @@
   --sv-accent-ink: #1d0c00;
   --sv-accent-text: #c2560a;
   --sv-shell: #1c1c1d;
-  --sv-canvas: #f2ede4;
+  --sv-canvas: #ece5d9;
   --sv-paper: #f8f4ee;
   --sv-paper-alt: #fcfaf6;
   --sv-line: #d6cdc0;
@@ -24,9 +24,9 @@
 
 .dark {
   --sv-shell: #08080a;
-  --sv-canvas: #0b0b0d;
+  --sv-canvas: #0b0b0e;
   --sv-paper: #161618;
-  --sv-paper-alt: #1d1d20;
+  --sv-paper-alt: #1c1c20;
   --sv-line: #2d2d32;
   --sv-muted: #9d9da3;
   --sv-strong: #f6f6f7;
@@ -54,12 +54,39 @@
 
 /* Dotted architectural grid inspired by Security Valley */
 .sv-dot-grid {
-  background-image: radial-gradient(circle, rgba(145, 134, 118, 0.28) 1px, transparent 1px);
+  background-image: radial-gradient(circle, rgba(132, 121, 106, 0.28) 1px, transparent 1px);
   background-size: 18px 18px;
 }
 
 .dark .sv-dot-grid {
   background-image: radial-gradient(circle, rgba(255, 255, 255, 0.08) 1px, transparent 1px);
+}
+
+/* Ambient architectural orbs behind the entire app canvas */
+@keyframes svOrbFloatA {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(-32px, 24px, 0) scale(1.06);
+  }
+}
+
+@keyframes svOrbFloatB {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(28px, -22px, 0) scale(1.08);
+  }
+}
+
+.sv-ambient-orb-a {
+  animation: svOrbFloatA 16s ease-in-out infinite;
+}
+
+.sv-ambient-orb-b {
+  animation: svOrbFloatB 20s ease-in-out infinite;
 }
 
 /* Kinetic masked line rise */
@@ -95,6 +122,23 @@
   }
 }
 
+@keyframes svPacketTravel {
+  0% {
+    transform: translateX(0);
+    opacity: 0;
+  }
+  15% {
+    opacity: 1;
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateX(30px);
+    opacity: 0;
+  }
+}
+
 @keyframes svWobble {
   0%, 100% {
     transform: translateY(1px) rotate(-0.8deg);
@@ -104,15 +148,32 @@
   }
 }
 
+@keyframes svPulseGlow {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(255, 138, 31, 0.35);
+  }
+  50% {
+    box-shadow: 0 0 0 6px rgba(255, 138, 31, 0);
+  }
+}
+
 .sv-flow-line {
   stroke-dasharray: 3 9;
   animation: svFlow 0.9s linear infinite;
+}
+
+.sv-packet-dot {
+  animation: svPacketTravel 1.3s linear infinite;
 }
 
 .sv-node-wobble {
   transform-box: fill-box;
   transform-origin: center bottom;
   animation: svWobble 2.2s ease-in-out infinite;
+}
+
+.sv-pulse-glow {
+  animation: svPulseGlow 2.4s ease-in-out infinite;
 }
 
 /* Left-to-right sweep fill interaction on tactile pills */
@@ -196,7 +257,11 @@
   }
   .sv-rise > span,
   .sv-flow-line,
-  .sv-node-wobble {
+  .sv-packet-dot,
+  .sv-node-wobble,
+  .sv-pulse-glow,
+  .sv-ambient-orb-a,
+  .sv-ambient-orb-b {
     animation: none !important;
   }
   .sv-sweep::before,

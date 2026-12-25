@@ -85,14 +85,14 @@ export function LandingHero({
   return (
     <section className="mx-auto max-w-[1360px] px-3 pt-4 pb-6 sm:px-5 sm:pt-5">
       {/* Outer charcoal/obsidian frame — pairs with corner notches on the inner paper sheet */}
-      <div className="relative rounded-[30px] bg-[#1c1c1d] p-2.5 shadow-[0_28px_70px_-24px_rgba(0,0,0,0.42)] sm:rounded-[42px] sm:p-3.5 dark:bg-[#070708] dark:ring-1 dark:ring-white/8">
+      <div className="relative rounded-[34px] bg-[#1c1c1d] p-2.5 shadow-[0_30px_80px_-24px_rgba(0,0,0,0.45)] sm:rounded-[46px] sm:p-3.5 dark:bg-[#070708] dark:ring-1 dark:ring-white/10">
         {/* Inner Notched Paper Sheet */}
-        <div className="sv-dot-grid relative rounded-[24px] bg-[#f8f4ee] text-[#44413d] sm:rounded-[34px] dark:bg-[#151518] dark:text-[#d0d0d2]">
+        <div className="sv-dot-grid relative rounded-[26px] bg-[#f8f4ee]/95 text-[#44413d] backdrop-blur-xs sm:rounded-[38px] dark:bg-[#151518]/95 dark:text-[#d0d0d2]">
           {/* TOP-LEFT NOTCH */}
-          <div className="absolute -top-px -left-px z-20 flex h-10 items-center gap-2 rounded-br-[22px] bg-[#1c1c1d] pr-4 pl-3.5 text-white sm:h-11 sm:rounded-br-[26px] sm:pr-5 sm:pl-4 dark:bg-[#070708]">
+          <div className="absolute -top-px -left-px z-20 flex h-10 items-center gap-2 rounded-br-[24px] bg-[#1c1c1d] pr-4 pl-3.5 text-white sm:h-11 sm:rounded-br-[28px] sm:pr-5 sm:pl-4 dark:bg-[#070708]">
             <span
               className={`h-2 w-2 rounded-full transition-colors ${
-                isXrayActive ? 'bg-[#ff8a1f] shadow-[0_0_8px_#ff8a1f]' : 'bg-[#d9431f]'
+                isXrayActive ? 'sv-pulse-glow bg-[#ff8a1f]' : 'bg-[#d9431f]'
               }`}
             />
             <span className="font-mono text-[10px] font-medium tracking-[0.12em] text-zinc-200 uppercase sm:text-[11px]">
@@ -183,9 +183,11 @@ export function LandingHero({
                 </span>
                 <span className="sv-rise sv-rise-delay">
                   <span className="inline-flex items-center gap-2.5">
-                    <svg
+                    <motion.svg
                       viewBox="0 0 36 30"
                       aria-hidden="true"
+                      whileHover={{ y: -2, scale: 1.05 }}
+                      transition={{ type: 'spring', stiffness: 360, damping: 20 }}
                       className="inline-block h-[0.78em] w-[0.94em] shrink-0 overflow-visible"
                     >
                       <path
@@ -207,7 +209,7 @@ export function LandingHero({
                         strokeWidth="1.6"
                         strokeLinejoin="round"
                       />
-                    </svg>
+                    </motion.svg>
                     <span>the lines.</span>
                   </span>
                 </span>
@@ -265,10 +267,10 @@ export function LandingHero({
               className="lg:col-span-7"
             >
               {/* Animated Signal Verification Telemetry Strip (Security Valley Node Flow) */}
-              <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#cdc3b4] bg-[#fcfaf6]/90 px-3.5 py-2.5 dark:border-[#2e2e33] dark:bg-[#1c1c20]">
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-[20px] border border-[#cdc3b4] bg-[#fcfaf6]/92 px-3.5 py-2.5 backdrop-blur-xs dark:border-[#2e2e33] dark:bg-[#1c1c20]/92">
                 <div className="flex items-center gap-2 overflow-x-auto font-mono text-[10px] tracking-wider uppercase">
                   <span
-                    className={`rounded-full px-2 py-0.5 font-semibold transition-colors ${
+                    className={`rounded-full px-2.5 py-0.5 font-semibold transition-colors ${
                       isXrayActive
                         ? 'bg-[#111112] text-[#ff8a1f]'
                         : 'bg-[#b2341a] text-white'
@@ -276,7 +278,7 @@ export function LandingHero({
                   >
                     {isXrayActive ? 'PII Mask' : 'Raw Input'}
                   </span>
-                  <svg viewBox="0 0 36 10" className="h-2.5 w-7 shrink-0" aria-hidden="true">
+                  <svg viewBox="0 0 36 10" className="h-2.5 w-8 shrink-0 overflow-visible" aria-hidden="true">
                     <line
                       x1="0"
                       y1="5"
@@ -286,9 +288,12 @@ export function LandingHero({
                       strokeWidth="2"
                       className={isXrayActive ? 'sv-flow-line' : 'opacity-40'}
                     />
+                    {isXrayActive && (
+                      <circle cx="3" cy="5" r="2.3" fill="#ff8a1f" className="sv-packet-dot" />
+                    )}
                   </svg>
                   <span
-                    className={`rounded-full border px-2 py-0.5 font-semibold transition-colors ${
+                    className={`rounded-full border px-2.5 py-0.5 font-semibold transition-colors ${
                       isXrayActive
                         ? 'border-[#111112]/20 bg-[#f8f4ee] text-[#0d0d0c] dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100'
                         : 'border-[#b2341a]/40 text-[#b2341a] dark:text-[#ff7a59]'
@@ -296,7 +301,7 @@ export function LandingHero({
                   >
                     Quote Match
                   </span>
-                  <svg viewBox="0 0 36 10" className="h-2.5 w-7 shrink-0" aria-hidden="true">
+                  <svg viewBox="0 0 36 10" className="h-2.5 w-8 shrink-0 overflow-visible" aria-hidden="true">
                     <line
                       x1="0"
                       y1="5"
@@ -306,9 +311,19 @@ export function LandingHero({
                       strokeWidth="2"
                       className={isXrayActive ? 'sv-flow-line' : 'opacity-40'}
                     />
+                    {isXrayActive && (
+                      <circle
+                        cx="3"
+                        cy="5"
+                        r="2.3"
+                        fill="#ff8a1f"
+                        style={{ animationDelay: '0.65s' }}
+                        className="sv-packet-dot"
+                      />
+                    )}
                   </svg>
                   <span
-                    className={`rounded-full px-2 py-0.5 font-semibold transition-colors ${
+                    className={`rounded-full px-2.5 py-0.5 font-semibold transition-colors ${
                       isXrayActive
                         ? 'bg-[#ff8a1f] text-[#1d0c00]'
                         : 'border border-dashed border-[#b2341a]/60 text-[#b2341a] dark:text-[#ff7a59]'
@@ -318,36 +333,46 @@ export function LandingHero({
                   </span>
                 </div>
 
-                <div className="rounded-full bg-[#111112] px-2.5 py-1 font-mono text-[10px] font-semibold tracking-wider text-[#ff8a1f] uppercase">
+                <div className="rounded-full bg-[#111112] px-3 py-1 font-mono text-[10px] font-semibold tracking-wider text-[#ff8a1f] uppercase">
                   {demo.weightTag}
                 </div>
               </div>
 
               {/* Tactile Interactive X-Ray Window */}
               <div
-                className={`overflow-hidden rounded-[22px] border transition-colors duration-300 ${
+                className={`overflow-hidden rounded-[26px] border transition-colors duration-300 ${
                   isXrayActive
-                    ? 'border-[#c4b9a8] bg-[#fcfaf6] shadow-[0_18px_45px_-22px_rgba(17,17,18,0.22)] dark:border-[#323238] dark:bg-[#19191d]'
-                    : 'border-[#c8452a]/70 bg-[#fff5f2] shadow-[0_18px_45px_-22px_rgba(178,52,26,0.28)] dark:border-[#8f2914] dark:bg-[#1f1311]'
+                    ? 'border-[#c4b9a8] bg-[#fcfaf6] shadow-[0_22px_50px_-24px_rgba(17,17,18,0.26)] dark:border-[#323238] dark:bg-[#19191d]'
+                    : 'border-[#c8452a]/70 bg-[#fff5f2] shadow-[0_22px_50px_-24px_rgba(178,52,26,0.3)] dark:border-[#8f2914] dark:bg-[#1f1311]'
                 }`}
               >
                 {/* Scenario & Lens Mode Bar */}
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#dfd6c8] bg-[#f4efe7] px-4 py-2.5 dark:border-[#2c2c32] dark:bg-[#121215]">
-                  <div className="flex items-center gap-1">
-                    {LENS_DEMOS.map((item, idx) => (
-                      <button
-                        key={item.id}
-                        type="button"
-                        onClick={() => setSelectedIdx(idx)}
-                        className={`cursor-pointer rounded-full px-3 py-1 text-xs font-medium transition-colors ${
-                          selectedIdx === idx
-                            ? 'bg-[#111112] text-[#ff8a1f] dark:bg-[#ff8a1f] dark:text-[#1d0c00]'
-                            : 'text-[#5c5955] hover:bg-black/5 hover:text-[#0d0d0c] dark:text-zinc-400 dark:hover:bg-white/5 dark:hover:text-white'
-                        }`}
-                      >
-                        {item.tab}
-                      </button>
-                    ))}
+                  <div className="flex items-center gap-1 rounded-full bg-[#e9e1d4]/70 p-0.5 dark:bg-[#1b1b1f]">
+                    {LENS_DEMOS.map((item, idx) => {
+                      const active = selectedIdx === idx;
+                      return (
+                        <button
+                          key={item.id}
+                          type="button"
+                          onClick={() => setSelectedIdx(idx)}
+                          className={`relative z-10 cursor-pointer rounded-full px-3 py-1 text-xs font-medium transition-colors ${
+                            active
+                              ? 'text-[#ff8a1f] dark:text-[#1d0c00]'
+                              : 'text-[#5c5955] hover:text-[#0d0d0c] dark:text-zinc-400 dark:hover:text-white'
+                          }`}
+                        >
+                          {active && (
+                            <motion.span
+                              layoutId="sv-hero-demo-pill"
+                              transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                              className="absolute inset-0 -z-10 rounded-full bg-[#111112] dark:bg-[#ff8a1f]"
+                            />
+                          )}
+                          {item.tab}
+                        </button>
+                      );
+                    })}
                   </div>
 
                   <div className="flex items-center gap-1 font-mono text-[10px] text-[#5c5955] dark:text-zinc-400">
@@ -446,7 +471,11 @@ export function LandingHero({
                   {/* Layer B: ContractLens Decoded Overlay */}
                   <div
                     style={{ clipPath: `inset(0 ${100 - lensPercent}% 0 0)` }}
-                    className="absolute inset-0 bg-[#fcfaf6] p-5 sm:p-6 dark:bg-[#19191d]"
+                    className={`absolute inset-0 bg-[#fcfaf6] p-5 sm:p-6 dark:bg-[#19191d] ${
+                      isDragging
+                        ? ''
+                        : 'transition-[clip-path] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]'
+                    }`}
                   >
                     <div className="space-y-4">
                       <div className="flex items-center justify-between text-[11px]">
@@ -494,10 +523,14 @@ export function LandingHero({
                   {/* Vertical Draggable Lens Divider Line & Handle */}
                   <div
                     style={{ left: `${lensPercent}%` }}
-                    className="pointer-events-none absolute inset-y-0 z-10 -translate-x-1/2"
+                    className={`pointer-events-none absolute inset-y-0 z-10 -translate-x-1/2 ${
+                      isDragging
+                        ? ''
+                        : 'transition-[left] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]'
+                    }`}
                   >
-                    <div className="h-full w-0.5 bg-[#ff8a1f] shadow-[0_0_14px_rgba(255,138,31,0.65)]" />
-                    <div className="absolute top-1/2 left-1/2 flex h-8 w-8 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 border-[#ff8a1f] bg-[#111112] text-[#ff8a1f] shadow-md">
+                    <div className="h-full w-0.5 bg-[#ff8a1f] shadow-[0_0_16px_rgba(255,138,31,0.7)]" />
+                    <div className="sv-pulse-glow absolute top-1/2 left-1/2 flex h-8 w-8 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 border-[#ff8a1f] bg-[#111112] text-[#ff8a1f] shadow-md">
                       <GripVertical className="h-3.5 w-3.5" />
                     </div>
                   </div>

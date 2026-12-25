@@ -1,3 +1,4 @@
+import { motion } from 'framer-motion';
 import {
   AlertCircle,
   CheckCircle2,
@@ -212,12 +213,16 @@ export function UploadWorkspace({
       />
 
       {/* Live Contract Analyzer Workspace */}
-      <div
+      <motion.div
         id="analyzer-workspace"
         ref={analyzerRef}
-        className="mx-auto max-w-[1360px] scroll-mt-20 px-3 py-2 sm:px-5"
+        initial={{ opacity: 0, y: 18 }}
+        whileInView={{ opacity: 1, y: 0 }}
+        viewport={{ once: true, amount: 0.12 }}
+        transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+        className="mx-auto max-w-[1360px] scroll-mt-20 px-3 py-3 sm:px-5 sm:py-4"
       >
-        <div className="space-y-6 rounded-[28px] border border-[#cdc3b4] bg-[#f8f4ee] p-5 sm:rounded-[36px] sm:p-9 dark:border-[#2e2e33] dark:bg-[#151518]">
+        <div className="space-y-6 rounded-[32px] border border-[#cdc3b4] bg-[#f8f4ee]/95 p-5 shadow-[0_24px_70px_-28px_rgba(0,0,0,0.16)] backdrop-blur-md sm:rounded-[40px] sm:p-9 dark:border-[#2e2e33] dark:bg-[#151518]/92">
           <div className="flex flex-wrap items-end justify-between gap-2 border-b border-[#d6cdc0] pb-4 dark:border-[#2c2c32]">
             <div>
               <h2 className="text-xl font-semibold tracking-tight text-[#0d0d0c] sm:text-2xl dark:text-zinc-50">
@@ -299,7 +304,7 @@ export function UploadWorkspace({
       {/* Main Upload + Paste Form */}
       <form
         onSubmit={handleSubmit}
-        className="rounded-2xl border border-[#cdc3b4] bg-[#fcfaf6] p-5 sm:p-6 dark:border-[#2e2e34] dark:bg-[#1a1a1e]"
+        className="rounded-[26px] border border-[#cdc3b4] bg-[#fcfaf6]/95 p-5 shadow-2xs sm:p-6 dark:border-[#2e2e34] dark:bg-[#1a1a1e]/95"
       >
         <div className="grid gap-6 lg:grid-cols-12">
           {/* File Dropzone */}
@@ -315,9 +320,9 @@ export function UploadWorkspace({
               onDragLeave={() => setDragActive(false)}
               onDrop={handleDrop}
               onClick={() => !isExtracting && fileInputRef.current?.click()}
-              className={`flex min-h-[210px] cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed p-5 text-center transition-colors ${
+              className={`group flex min-h-[215px] cursor-pointer flex-col items-center justify-center rounded-[24px] border-2 border-dashed p-5 text-center transition-all duration-300 ${
                 dragActive
-                  ? 'border-[#ff8a1f] bg-[#ff8a1f]/10 dark:border-[#ff8a1f] dark:bg-[#ff8a1f]/15'
+                  ? 'scale-[1.01] border-[#ff8a1f] bg-[#ff8a1f]/12 dark:border-[#ff8a1f] dark:bg-[#ff8a1f]/15'
                   : selectedFile
                     ? 'border-emerald-400 bg-emerald-50/60 dark:border-emerald-800 dark:bg-emerald-950/20'
                     : 'border-[#cdc3b4] bg-[#f8f4ee]/70 hover:border-[#111112] hover:bg-[#f2ece2] dark:border-[#323238] dark:bg-[#131316] dark:hover:border-[#ff8a1f]/70'
@@ -379,8 +384,8 @@ export function UploadWorkspace({
                   </div>
                 </div>
               ) : (
-                <div className="space-y-2">
-                  <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-full border border-[#cdc3b4] bg-white text-[#111112] shadow-2xs dark:border-zinc-700 dark:bg-zinc-800 dark:text-[#ff8a1f]">
+                <div className="space-y-2.5">
+                  <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-full border border-[#cdc3b4] bg-white text-[#111112] shadow-2xs transition-all duration-300 group-hover:-translate-y-0.5 group-hover:scale-105 group-hover:border-[#ff8a1f] group-hover:text-[#ff8a1f] dark:border-zinc-700 dark:bg-zinc-800 dark:text-[#ff8a1f]">
                     <UploadCloud className="h-5 w-5" />
                   </div>
                   <div>
@@ -409,7 +414,7 @@ export function UploadWorkspace({
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 placeholder="Auto-detected from document if empty"
-                className="w-full rounded-xl border border-[#cdc3b4] bg-[#f8f4ee]/60 px-3.5 py-2 text-sm text-[#0d0d0c] placeholder:text-[#8c8478] focus:border-[#ff8a1f] focus:bg-white focus:outline-none dark:border-[#323238] dark:bg-[#131316] dark:text-zinc-100 dark:placeholder:text-zinc-600"
+                className="w-full rounded-2xl border border-[#cdc3b4] bg-[#f8f4ee]/60 px-4 py-2.5 text-sm text-[#0d0d0c] transition-colors placeholder:text-[#8c8478] focus:border-[#ff8a1f] focus:bg-white focus:outline-none dark:border-[#323238] dark:bg-[#131316] dark:text-zinc-100 dark:placeholder:text-zinc-600"
               />
             </div>
           </div>
@@ -443,7 +448,7 @@ export function UploadWorkspace({
                   ? `Using uploaded file "${selectedFile.name}". Click "Extract & Review Text" to inspect/edit before analyzing.`
                   : 'Paste your offer letter, freelance contract, NDA, or rental agreement text here...'
               }
-              className="custom-scrollbar w-full flex-1 rounded-2xl border border-[#cdc3b4] bg-[#f8f4ee]/60 p-3.5 font-mono text-xs leading-relaxed text-[#0d0d0c] placeholder:font-sans placeholder:text-sm placeholder:text-[#8c8478] focus:border-[#ff8a1f] focus:bg-white focus:outline-none disabled:cursor-not-allowed disabled:opacity-60 dark:border-[#323238] dark:bg-[#131316] dark:text-zinc-100 dark:placeholder:text-zinc-600 dark:focus:bg-[#16161a]"
+              className="custom-scrollbar w-full flex-1 rounded-[22px] border border-[#cdc3b4] bg-[#f8f4ee]/60 p-4 font-mono text-xs leading-relaxed text-[#0d0d0c] transition-colors placeholder:font-sans placeholder:text-sm placeholder:text-[#8c8478] focus:border-[#ff8a1f] focus:bg-white focus:outline-none disabled:cursor-not-allowed disabled:opacity-60 dark:border-[#323238] dark:bg-[#131316] dark:text-zinc-100 dark:placeholder:text-zinc-600 dark:focus:bg-[#16161a]"
             />
           </div>
         </div>
@@ -498,7 +503,7 @@ export function UploadWorkspace({
         }
       />
         </div>
-      </div>
+      </motion.div>
 
       {/* Pipeline, Personas, Capabilities Bento & Final CTA */}
       <LandingFeatureShowcase

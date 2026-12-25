@@ -62,15 +62,15 @@ export function FooterModal({
           />
 
           <motion.div
-            initial={{ opacity: 0, scale: 0.97, y: 8 }}
+            initial={{ opacity: 0, scale: 0.96, y: 12 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.97, y: 8 }}
-            transition={{ duration: 0.16 }}
-            className="relative z-10 flex max-h-[85vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-xl dark:border-zinc-800 dark:bg-[#11141B]"
+            exit={{ opacity: 0, scale: 0.96, y: 12 }}
+            transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+            className="relative z-10 flex max-h-[85vh] w-full max-w-2xl flex-col overflow-hidden rounded-[28px] border border-[#cdc3b4] bg-[#f8f4ee] shadow-2xl dark:border-[#2e2e34] dark:bg-[#151518]"
           >
             {/* Header & Modal Switcher */}
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-200/80 px-5 py-3.5 dark:border-zinc-800">
-              <div className="flex items-center gap-1 rounded-lg border border-zinc-200/80 bg-zinc-100/70 p-1 dark:border-zinc-800 dark:bg-zinc-900">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#d6cdc0] px-5 py-3.5 dark:border-[#2c2c32]">
+              <div className="flex items-center gap-1 rounded-full border border-[#d6cdc0] bg-[#ece5d9]/70 p-1 dark:border-[#2e2e34] dark:bg-[#1c1c20]">
                 {tabs.map((tab) => {
                   const Icon = tab.icon;
                   const active = activeModal === tab.id;
@@ -79,10 +79,10 @@ export function FooterModal({
                       key={tab.id}
                       type="button"
                       onClick={() => onSwitchTab(tab.id)}
-                      className={`flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
+                      className={`flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium transition-colors ${
                         active
-                          ? 'bg-white text-zinc-900 shadow-2xs dark:bg-zinc-800 dark:text-zinc-50'
-                          : 'text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100'
+                          ? 'bg-[#111112] text-[#ff8a1f] shadow-2xs dark:bg-[#ff8a1f] dark:text-[#1d0c00]'
+                          : 'text-[#5c5955] hover:text-[#0d0d0c] dark:text-zinc-400 dark:hover:text-zinc-100'
                       }`}
                     >
                       <Icon className="h-3.5 w-3.5" />
@@ -96,7 +96,7 @@ export function FooterModal({
                 type="button"
                 onClick={onClose}
                 aria-label="Close modal"
-                className="rounded-lg p-1.5 text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-100"
+                className="cursor-pointer rounded-full border border-[#cdc3b4] p-1.5 text-[#5c5955] transition-colors hover:border-[#111112] hover:bg-[#111112] hover:text-[#ff8a1f] dark:border-[#323238] dark:text-zinc-400 dark:hover:border-[#ff8a1f] dark:hover:text-[#ff8a1f]"
               >
                 <X className="h-4 w-4" />
               </button>

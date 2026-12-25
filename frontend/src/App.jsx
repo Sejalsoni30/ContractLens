@@ -149,7 +149,17 @@ export default function App() {
   };
 
   return (
-    <div className="flex min-h-screen flex-col bg-zinc-50/70 text-zinc-900 dark:bg-[#09090B] dark:text-zinc-100">
+    <div className="relative flex min-h-screen flex-col text-[#0d0d0c] dark:text-[#f6f6f7]">
+      {/* Ambient architectural background canvas */}
+      <div
+        aria-hidden="true"
+        className="no-print pointer-events-none fixed inset-0 -z-10 overflow-hidden bg-gradient-to-b from-[#f3ede2] via-[#ebe3d5] to-[#e4dac9] dark:from-[#0a0a0d] dark:via-[#0d0d11] dark:to-[#08080a]"
+      >
+        <div className="sv-dot-grid absolute inset-0 opacity-65 [mask-image:radial-gradient(ellipse_at_center,black_38%,transparent_92%)] dark:opacity-55" />
+        <div className="sv-ambient-orb-a absolute -top-36 -right-24 h-[540px] w-[540px] rounded-full bg-[#ff8a1f]/18 blur-[110px] dark:bg-[#ff8a1f]/12" />
+        <div className="sv-ambient-orb-b absolute -bottom-44 -left-24 h-[520px] w-[520px] rounded-full bg-[#d4a574]/26 blur-[115px] dark:bg-[#52525b]/12" />
+      </div>
+
       <Navbar
         activeView={activeView}
         onNavigate={setActiveView}
