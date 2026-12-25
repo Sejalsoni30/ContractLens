@@ -149,7 +149,7 @@ export default function App() {
   };
 
   return (
-    <div className="flex min-h-screen flex-col bg-zinc-50 text-zinc-900 dark:bg-[#0B0D12] dark:text-zinc-100">
+    <div className="flex min-h-screen flex-col bg-zinc-50/70 text-zinc-900 dark:bg-[#09090B] dark:text-zinc-100">
       <Navbar
         activeView={activeView}
         onNavigate={setActiveView}

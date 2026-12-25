@@ -1,68 +1,58 @@
-import { AnimatePresence, motion } from 'framer-motion';
-import {
-  ArrowDown,
-  ArrowLeftRight,
-  ArrowRight,
-  CheckCircle2,
-  Languages,
-  Lock,
-  Scale,
-  ShieldAlert,
-  Sparkles,
-} from 'lucide-react';
-import { useState } from 'react';
+import { motion } from 'framer-motion';
+import { ArrowDown, ArrowRight, GripVertical, Sparkles } from 'lucide-react';
+import { useRef, useState } from 'react';
 
-const PREVIEW_SCENARIOS = [
+const LENS_DEMOS = [
   {
     id: 'fresher-swe-offer',
-    tabLabel: 'Fresher SWE Offer',
-    docType: 'Employment Offer Letter',
-    verdict: 'High Risk — Negotiate First',
-    severity: 'High',
-    clauseTitle: '24-Month Service Bond & ₹2.5L Penalty',
-    formulaBadge: '18 × 1.4x = +25 pts',
-    verbatimSnippet:
-      '...irrevocably agrees to serve the Company continuously for a minimum lock-in period of twenty-four (24) months... shall immediately pay the Company INR 2,50,000 as liquidated damages...',
+    tab: 'Offer Letter',
+    clauseHeading: 'Clause 3 · Mandatory Service Bond',
+    weightTag: 'High Risk · +25 pts',
+    rawPrefix:
+      'In consideration of onboarding orientation, the Employee irrevocably agrees to serve continuously for a ',
+    rawHighlight:
+      'minimum lock-in period of twenty-four (24) months... failing which the Employee shall immediately pay INR 2,50,000 as liquidated damages',
+    rawSuffix: ', and the Company may withhold relieving letters and final salary dues.',
     plainEnglish:
-      'Locks you in for 2 years with a ₹2,50,000 exit penalty even if terminated for underperformance; may also delay relieving letters.',
-    hindiLine:
-      '2 साल से पहले नौकरी छोड़ने पर ₹2,50,000 का जुर्माना और रिलीविंग लेटर रुकने का जोखिम।',
-    legalNote:
-      'In India, service bonds can be enforceable depending on actual training cost terms; ask a lawyer.',
+      '2-year lock-in with a ₹2,50,000 exit penalty even if terminated; risks holding back your experience letter.',
+    hindiSummary:
+      '24 महीने से पहले छोड़ने पर ₹2,50,000 जुर्माना और रिलीविंग लेटर रुकने का खतरा।',
+    saferDraft:
+      'Limit training recovery to documented external costs, prorated over 6 months, without withholding experience letters.',
   },
   {
     id: 'freelance-web-dev',
-    tabLabel: 'Freelance Web Dev',
-    docType: 'Independent Contractor Agreement',
-    verdict: 'High Risk — Negotiate First',
-    severity: 'High',
-    clauseTitle: 'Uncapped Revisions & Net-60 Hold',
-    formulaBadge: '18 × 1.15x = +21 pts',
-    verbatimSnippet:
-      '...Contractor shall perform unlimited revisions, redesigns, and feature adjustments at no additional charge until Client grants final written sign-off in Client\'s sole and subjective satisfaction.',
+    tab: 'Freelance',
+    clauseHeading: 'Clause 1 · Revisions & Payment Hold',
+    weightTag: 'High Risk · +21 pts',
+    rawPrefix:
+      'Contractor agrees to design and deploy the web application and ',
+    rawHighlight:
+      'shall perform unlimited revisions, redesigns, and feature adjustments at no additional charge until Client grants final sign-off in Client’s sole satisfaction',
+    rawSuffix: ', payable Net-60 after unconditional approval with zero kill fee.',
     plainEnglish:
-      'Lets the client demand endless free redesigns while withholding payment indefinitely without late fees or a kill fee.',
-    hindiLine:
-      'बिना अतिरिक्त शुल्क के अनगिनत बदलाव करवाने और भुगतान अनिश्चित समय तक रोके रखने का जोखिम।',
-    legalNote:
-      'Cap revisions (e.g., 2–3 rounds) and tie milestones to objective acceptance criteria.',
+      'Allows endless free scope changes and lets the client delay payment indefinitely with no cancellation fee.',
+    hindiSummary:
+      'असीमित बदलाव (revisions) बिना अतिरिक्त भुगतान के, और पेमेंट अनिश्चित समय तक अटकने का जोखिम।',
+    saferDraft:
+      'Include up to 2 revision rounds per milestone, Net-15 payment terms, and a 25% kill fee on convenience cancellation.',
   },
   {
     id: 'residential-rental',
-    tabLabel: 'Residential Lease',
-    docType: 'Residential Leave & License',
-    verdict: 'High Risk — Negotiate First',
-    severity: 'High',
-    clauseTitle: '6-Month Deposit Deduction Trap',
-    formulaBadge: '18 × 1.15x = +21 pts',
-    verbatimSnippet:
-      '...Landlord may deduct from the Security Deposit, at the Landlord\'s sole and unchallengeable discretion, charges for full apartment repainting, deep polishing... normal wear and tear...',
+    tab: 'Rental Lease',
+    clauseHeading: 'Clause 3 · Security Deposit Deductions',
+    weightTag: 'High Risk · +21 pts',
+    rawPrefix:
+      'Tenant has paid an interest-free Security Deposit of INR 1,92,000. Upon vacation, the Landlord ',
+    rawHighlight:
+      'may deduct at Landlord’s sole and unchallengeable discretion charges for repainting, polishing, and normal wear and tear without itemized invoices',
+    rawSuffix: ', with no binding deadline for refunding the balance.',
     plainEnglish:
-      'Allows arbitrary deductions from a ₹1,92,000 deposit for normal wear and tear without itemized vendor receipts or a refund deadline.',
-    hindiLine:
-      'सामान्य टूट-फूट और पेंटिंग के नाम पर ₹1,92,000 की सिक्योरिटी डिपॉज़िट से मनमानी कटौती का खतरा।',
-    legalNote:
-      'Request a 15–30 day deposit refund timeline and itemized invoices excluding normal wear and tear.',
+      'Lets the landlord cut money from your 6-month deposit for normal aging without bills or a return timeline.',
+    hindiSummary:
+      'सामान्य टूट-फूट के नाम पर ₹1,92,000 डिपॉज़िट से बिना बिल के मनमानी कटौती और वापसी की समय-सीमा नहीं।',
+    saferDraft:
+      'Exclude normal wear and tear, require itemized repair receipts, and mandate refund within 15 days of handover.',
   },
 ];
 
@@ -72,216 +62,260 @@ export function LandingHero({
   onOpenOfferCompare,
   isBusy,
 }) {
-  const [activeIdx, setActiveIdx] = useState(0);
-  const active = PREVIEW_SCENARIOS[activeIdx];
+  const [selectedIdx, setSelectedIdx] = useState(0);
+  const [lensPercent, setLensPercent] = useState(54);
+  const [isDragging, setIsDragging] = useState(false);
+  const surfaceRef = useRef(null);
+
+  const demo = LENS_DEMOS[selectedIdx];
+
+  const updateLensFromClientX = (clientX) => {
+    if (!surfaceRef.current) return;
+    const rect = surfaceRef.current.getBoundingClientRect();
+    const raw = ((clientX - rect.left) / rect.width) * 100;
+    const clamped = Math.max(4, Math.min(96, Math.round(raw)));
+    setLensPercent(clamped);
+  };
 
   return (
-    <section className="relative overflow-hidden border-b border-zinc-200/80 bg-white dark:border-zinc-800/80 dark:bg-[#0D1017]">
-      {/* Subtle architectural grid + ambient glow */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,_rgba(99,102,241,0.12),_transparent_55%),radial-gradient(ellipse_at_bottom_left,_rgba(16,185,129,0.08),_transparent_50%)] dark:bg-[radial-gradient(ellipse_at_top_right,_rgba(99,102,241,0.18),_transparent_55%),radial-gradient(ellipse_at_bottom_left,_rgba(16,185,129,0.10),_transparent_50%)]"
-      />
-
-      <div className="relative mx-auto max-w-[1440px] px-4 py-10 sm:px-6 sm:py-14 lg:py-16">
-        <div className="grid items-center gap-10 lg:grid-cols-12 lg:gap-12">
-          {/* Left Hero Copy & CTAs */}
+    <section className="border-b border-zinc-200/70 bg-white dark:border-zinc-800/70 dark:bg-[#09090B]">
+      <div className="mx-auto max-w-[1320px] px-4 py-12 sm:px-6 sm:py-16 lg:py-20">
+        <div className="grid items-center gap-12 lg:grid-cols-12">
+          {/* Minimalist Editorial Copy */}
           <motion.div
-            initial={{ opacity: 0, y: 12 }}
+            initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.35 }}
-            className="space-y-6 lg:col-span-6"
+            transition={{ duration: 0.3 }}
+            className="space-y-6 lg:col-span-5"
           >
-            <div className="inline-flex items-center gap-2 rounded-full border border-indigo-200/80 bg-indigo-50/80 px-3 py-1 text-xs font-medium text-indigo-800 dark:border-indigo-900/60 dark:bg-indigo-950/50 dark:text-indigo-200">
-              <Sparkles className="h-3.5 w-3.5 text-indigo-600 dark:text-indigo-400" />
-              Zero-Hallucination Contract Intelligence · India &amp; Global
-            </div>
+            <p className="font-mono text-[11px] font-medium tracking-widest text-zinc-500 uppercase dark:text-zinc-400">
+              ContractLens · Plain-English Clause Intelligence
+            </p>
 
-            <div className="space-y-3">
-              <h1 className="text-3xl font-bold tracking-tight text-zinc-950 sm:text-5xl sm:leading-[1.08] dark:text-zinc-50">
-                Don&rsquo;t sign traps{' '}
-                <span className="bg-gradient-to-r from-indigo-600 via-sky-600 to-emerald-600 bg-clip-text text-transparent dark:from-indigo-400 dark:via-sky-400 dark:to-emerald-400">
-                  hidden in fine print.
-                </span>
-              </h1>
-              <p className="max-w-xl text-sm leading-relaxed text-zinc-600 sm:text-base dark:text-zinc-400">
-                Turn dense offer letters, freelance agreements, and rental leases into verified
-                clause insights—complete with exact verbatim citations, deterministic risk scoring,
-                an exit-cost calculator, and safer rewrites in{' '}
-                <strong className="font-semibold text-zinc-800 dark:text-zinc-200">
-                  Plain English &amp; हिंदी
-                </strong>
-                .
-              </p>
-            </div>
+            <h1 className="text-4xl font-semibold tracking-tight text-zinc-950 sm:text-5xl sm:leading-[1.08] dark:text-zinc-50">
+              Read between the lines.
+            </h1>
 
-            {/* Primary CTA Buttons */}
-            <div className="flex flex-wrap items-center gap-3">
+            <p className="max-w-md text-sm leading-relaxed text-zinc-600 sm:text-base dark:text-zinc-400">
+              Upload any offer letter, freelance agreement, or rental lease. Spot hidden traps
+              with substring-verified quotes, weighted risk breakdowns, and safer rewrites in
+              English and हिंदी.
+            </p>
+
+            <div className="flex flex-wrap items-center gap-3 pt-1">
               <button
                 type="button"
                 onClick={onJumpToAnalyzer}
-                className="inline-flex items-center gap-2 rounded-xl bg-zinc-900 px-5 py-3 text-sm font-semibold text-white shadow-sm transition-all hover:-translate-y-0.5 hover:bg-zinc-800 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-200"
+                className="inline-flex items-center gap-2 rounded-lg bg-zinc-900 px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-zinc-800 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-200"
               >
-                Analyze Your Contract
-                <ArrowDown className="h-4 w-4" />
+                Analyze a contract
+                <ArrowDown className="h-3.5 w-3.5" />
               </button>
 
               <button
                 type="button"
                 disabled={isBusy}
-                onClick={() => onRunQuickDemo?.(active.id)}
-                className="inline-flex items-center gap-2 rounded-xl border border-zinc-300 bg-white px-4 py-3 text-sm font-semibold text-zinc-800 shadow-2xs transition-all hover:border-indigo-300 hover:bg-indigo-50/40 disabled:opacity-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100 dark:hover:border-indigo-700 dark:hover:bg-zinc-800"
+                onClick={() => onRunQuickDemo?.(demo.id)}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-4 py-2.5 text-sm font-medium text-zinc-800 transition-colors hover:bg-zinc-50 disabled:opacity-50 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800"
               >
-                <Sparkles className="h-4 w-4 text-indigo-500" />
-                Run 1-Click Demo
+                <Sparkles className="h-3.5 w-3.5 text-indigo-500" />
+                Run demo
               </button>
 
               <button
                 type="button"
                 onClick={onOpenOfferCompare}
-                className="inline-flex items-center gap-1.5 rounded-xl px-3 py-2.5 text-xs font-semibold text-zinc-600 transition-colors hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-100"
+                className="inline-flex items-center gap-1 px-2 py-2 text-xs font-medium text-zinc-500 transition-colors hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100"
               >
-                <ArrowLeftRight className="h-3.5 w-3.5" />
-                Compare Two Offers
+                Compare offers
+                <ArrowRight className="h-3.5 w-3.5" />
               </button>
-            </div>
-
-            {/* Trust Micro-Badges */}
-            <div className="grid grid-cols-2 gap-2.5 pt-2 sm:flex sm:flex-wrap sm:gap-3">
-              {[
-                { icon: CheckCircle2, label: 'Verbatim Quote Verified' },
-                { icon: Lock, label: 'Aadhaar & PAN Auto-Masked' },
-                { icon: Scale, label: 'Weighted Score Formula' },
-                { icon: Languages, label: 'OCR + English & हिंदी' },
-              ].map((item) => {
-                const Icon = item.icon;
-                return (
-                  <span
-                    key={item.label}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200/80 bg-zinc-50 px-2.5 py-1.5 text-[11px] font-medium text-zinc-700 dark:border-zinc-800 dark:bg-zinc-900/60 dark:text-zinc-300"
-                  >
-                    <Icon className="h-3.5 w-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
-                    {item.label}
-                  </span>
-                );
-              })}
             </div>
           </motion.div>
 
-          {/* Right Interactive Product Preview Card */}
+          {/* Interactive Draggable X-Ray Clause Lens */}
           <motion.div
-            initial={{ opacity: 0, y: 14 }}
+            initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.4, delay: 0.08 }}
-            className="lg:col-span-6"
+            transition={{ duration: 0.35, delay: 0.06 }}
+            className="lg:col-span-7"
           >
-            <div className="overflow-hidden rounded-2xl border border-zinc-200 bg-zinc-50/70 shadow-lg dark:border-zinc-800 dark:bg-[#11141B]">
-              {/* Preview Top Chrome */}
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-200/80 bg-white px-4 py-2.5 dark:border-zinc-800 dark:bg-[#151922]">
-                <div className="flex items-center gap-1.5">
-                  <span className="h-2.5 w-2.5 rounded-full bg-rose-400/80" />
-                  <span className="h-2.5 w-2.5 rounded-full bg-amber-400/80" />
-                  <span className="h-2.5 w-2.5 rounded-full bg-emerald-400/80" />
-                  <span className="ml-2 text-[11px] font-medium text-zinc-500 dark:text-zinc-400">
-                    Interactive Clause Preview · Fictional Demo
-                  </span>
-                </div>
-
-                <div className="flex gap-1">
-                  {PREVIEW_SCENARIOS.map((item, idx) => (
+            <div className="overflow-hidden rounded-2xl border border-zinc-200/80 bg-zinc-50/70 dark:border-zinc-800 dark:bg-[#111114]">
+              {/* Top Minimal Control Bar */}
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-200/70 bg-white px-4 py-2.5 dark:border-zinc-800 dark:bg-[#141418]">
+                <div className="flex items-center gap-1">
+                  {LENS_DEMOS.map((item, idx) => (
                     <button
                       key={item.id}
                       type="button"
-                      onClick={() => setActiveIdx(idx)}
-                      className={`rounded-md px-2 py-1 text-[11px] font-medium transition-colors ${
-                        activeIdx === idx
+                      onClick={() => setSelectedIdx(idx)}
+                      className={`rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
+                        selectedIdx === idx
                           ? 'bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900'
-                          : 'text-zinc-600 hover:bg-zinc-100 dark:text-zinc-400 dark:hover:bg-zinc-800'
+                          : 'text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100'
                       }`}
                     >
-                      {item.tabLabel}
+                      {item.tab}
                     </button>
                   ))}
                 </div>
+
+                <div className="flex items-center gap-1 font-mono text-[10px] text-zinc-500">
+                  <button
+                    type="button"
+                    onClick={() => setLensPercent(10)}
+                    className={`rounded px-1.5 py-0.5 hover:bg-zinc-100 dark:hover:bg-zinc-800 ${
+                      lensPercent <= 20 ? 'font-semibold text-zinc-900 dark:text-zinc-100' : ''
+                    }`}
+                  >
+                    Raw
+                  </button>
+                  <span>·</span>
+                  <button
+                    type="button"
+                    onClick={() => setLensPercent(54)}
+                    className={`rounded px-1.5 py-0.5 hover:bg-zinc-100 dark:hover:bg-zinc-800 ${
+                      lensPercent > 20 && lensPercent < 85
+                        ? 'font-semibold text-indigo-600 dark:text-indigo-400'
+                        : ''
+                    }`}
+                  >
+                    X-Ray Split
+                  </button>
+                  <span>·</span>
+                  <button
+                    type="button"
+                    onClick={() => setLensPercent(94)}
+                    className={`rounded px-1.5 py-0.5 hover:bg-zinc-100 dark:hover:bg-zinc-800 ${
+                      lensPercent >= 85 ? 'font-semibold text-zinc-900 dark:text-zinc-100' : ''
+                    }`}
+                  >
+                    Decoded
+                  </button>
+                </div>
               </div>
 
-              {/* Preview Body */}
-              <AnimatePresence mode="wait">
-                <motion.div
-                  key={active.id}
-                  initial={{ opacity: 0, y: 6 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -6 }}
-                  transition={{ duration: 0.18 }}
-                  className="space-y-3.5 p-4 sm:p-5"
+              {/* Draggable Split Surface */}
+              <div
+                ref={surfaceRef}
+                onPointerDown={(e) => {
+                  setIsDragging(true);
+                  e.currentTarget.setPointerCapture(e.pointerId);
+                  updateLensFromClientX(e.clientX);
+                }}
+                onPointerMove={(e) => {
+                  if (isDragging) updateLensFromClientX(e.clientX);
+                }}
+                onPointerUp={() => setIsDragging(false)}
+                onPointerCancel={() => setIsDragging(false)}
+                className="relative min-h-[290px] cursor-ew-resize select-none touch-none sm:min-h-[270px]"
+              >
+                {/* Layer A: Raw Contract Fine Print (Visible on RIGHT of slider or full background) */}
+                <div className="space-y-4 p-5 sm:p-6">
+                  <div className="flex items-center justify-between text-[11px] text-zinc-400">
+                    <span className="font-mono uppercase">{demo.clauseHeading}</span>
+                    <span className="font-mono">RAW FINE PRINT</span>
+                  </div>
+
+                  <p className="font-mono text-xs leading-7 text-zinc-500 dark:text-zinc-400">
+                    {demo.rawPrefix}
+                    <span className="text-zinc-700 dark:text-zinc-300">{demo.rawHighlight}</span>
+                    {demo.rawSuffix}
+                  </p>
+
+                  <div className="border-t border-dashed border-zinc-200 pt-3 font-mono text-[11px] text-zinc-400 dark:border-zinc-800">
+                    Drag the vertical lens handle left or right to inspect plain-English risk &amp;
+                    counter-clause suggestions.
+                  </div>
+                </div>
+
+                {/* Layer B: ContractLens Decoded Overlay (Clipped by lensPercent from left) */}
+                <div
+                  style={{ clipPath: `inset(0 ${100 - lensPercent}% 0 0)` }}
+                  className="absolute inset-0 bg-white p-5 sm:p-6 dark:bg-[#141418]"
                 >
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="inline-flex items-center gap-1 rounded-md border border-rose-200 bg-rose-50 px-2 py-0.5 text-[11px] font-semibold text-rose-700 dark:border-rose-900/60 dark:bg-rose-950/50 dark:text-rose-300">
-                        <ShieldAlert className="h-3 w-3" />
-                        {active.severity} Risk
+                  <div className="space-y-4">
+                    <div className="flex items-center justify-between text-[11px]">
+                      <span className="font-mono font-medium text-indigo-600 uppercase dark:text-indigo-400">
+                        {demo.clauseHeading}
                       </span>
-                      <span className="text-xs font-semibold text-zinc-900 dark:text-zinc-100">
-                        {active.clauseTitle}
+                      <span className="font-mono font-semibold text-rose-600 dark:text-rose-400">
+                        {demo.weightTag}
                       </span>
                     </div>
-                    <span className="rounded-md border border-zinc-200 bg-white px-2 py-0.5 font-mono text-[10px] font-medium text-zinc-600 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300">
-                      {active.formulaBadge}
-                    </span>
-                  </div>
 
-                  {/* Highlighted Source Quote Snippet */}
-                  <div className="rounded-xl border border-zinc-200/80 bg-white p-3 dark:border-zinc-800 dark:bg-zinc-950/70">
-                    <div className="mb-1 flex items-center justify-between text-[10px] font-medium text-emerald-700 dark:text-emerald-400">
-                      <span className="flex items-center gap-1">
-                        <CheckCircle2 className="h-3 w-3" />
-                        Matched verbatim in source text
-                      </span>
-                      <span className="font-mono text-zinc-400">{active.docType}</span>
-                    </div>
-                    <p className="font-mono text-[11px] leading-relaxed text-zinc-700 dark:text-zinc-300">
-                      <mark className="rounded-xs bg-amber-200/75 px-1 py-0.5 text-zinc-950 dark:bg-amber-400/25 dark:text-amber-100">
-                        {active.verbatimSnippet}
+                    <p className="font-mono text-xs leading-7 text-zinc-400 dark:text-zinc-500">
+                      {demo.rawPrefix}
+                      <mark className="rounded-xs bg-amber-200/80 px-1 py-0.5 text-zinc-950 dark:bg-amber-400/25 dark:text-amber-100">
+                        {demo.rawHighlight}
                       </mark>
+                      {demo.rawSuffix}
                     </p>
-                  </div>
 
-                  {/* Plain English + Hindi */}
-                  <div className="grid gap-2.5 sm:grid-cols-2">
-                    <div className="rounded-xl border border-zinc-200/80 bg-white p-3 text-xs dark:border-zinc-800 dark:bg-zinc-900/60">
-                      <p className="text-[10px] font-semibold tracking-wide text-zinc-500 uppercase">
-                        Plain English
-                      </p>
-                      <p className="mt-1 leading-relaxed text-zinc-700 dark:text-zinc-300">
-                        {active.plainEnglish}
-                      </p>
-                    </div>
-                    <div className="rounded-xl border border-indigo-200/70 bg-indigo-50/50 p-3 text-xs dark:border-indigo-900/50 dark:bg-indigo-950/25">
-                      <p className="text-[10px] font-semibold tracking-wide text-indigo-700 uppercase dark:text-indigo-300">
-                        सरल हिंदी (Hindi)
-                      </p>
-                      <p className="mt-1 leading-relaxed text-indigo-950 dark:text-indigo-100">
-                        {active.hindiLine}
-                      </p>
-                    </div>
-                  </div>
+                    <div className="grid gap-3 border-t border-zinc-200/80 pt-3 sm:grid-cols-2 dark:border-zinc-800">
+                      <div>
+                        <p className="font-mono text-[10px] font-semibold tracking-wide text-zinc-400 uppercase">
+                          Plain English + हिंदी
+                        </p>
+                        <p className="mt-1 text-xs leading-relaxed text-zinc-800 dark:text-zinc-200">
+                          {demo.plainEnglish}
+                        </p>
+                        <p className="mt-1 text-[11px] leading-relaxed text-indigo-700 dark:text-indigo-300">
+                          {demo.hindiSummary}
+                        </p>
+                      </div>
 
-                  <div className="flex flex-wrap items-center justify-between gap-2 border-t border-zinc-200/80 pt-3 dark:border-zinc-800">
-                    <p className="text-[11px] text-zinc-500 dark:text-zinc-400">
-                      {active.legalNote}
-                    </p>
-                    <button
-                      type="button"
-                      disabled={isBusy}
-                      onClick={() => onRunQuickDemo?.(active.id)}
-                      className="inline-flex items-center gap-1 rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-indigo-700 disabled:opacity-50"
-                    >
-                      Run Full Analysis
-                      <ArrowRight className="h-3.5 w-3.5" />
-                    </button>
+                      <div>
+                        <p className="font-mono text-[10px] font-semibold tracking-wide text-emerald-600 uppercase dark:text-emerald-400">
+                          Safer Counter-Clause
+                        </p>
+                        <p className="mt-1 text-xs leading-relaxed text-zinc-700 dark:text-zinc-300">
+                          &ldquo;{demo.saferDraft}&rdquo;
+                        </p>
+                      </div>
+                    </div>
                   </div>
-                </motion.div>
-              </AnimatePresence>
+                </div>
+
+                {/* Vertical Draggable Lens Divider Line & Handle */}
+                <div
+                  style={{ left: `${lensPercent}%` }}
+                  className="pointer-events-none absolute inset-y-0 z-20 -translate-x-1/2"
+                >
+                  <div className="h-full w-px bg-indigo-500 shadow-[0_0_12px_rgba(99,102,241,0.55)]" />
+                  <div className="absolute top-1/2 left-1/2 flex h-8 w-8 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-indigo-500 bg-white text-indigo-600 shadow-sm dark:bg-zinc-900 dark:text-indigo-400">
+                    <GripVertical className="h-3.5 w-3.5" />
+                  </div>
+                </div>
+              </div>
+
+              {/* Accessible Range Slider + Bottom Action */}
+              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-zinc-200/70 bg-white px-4 py-2.5 dark:border-zinc-800 dark:bg-[#141418]">
+                <div className="flex items-center gap-2.5">
+                  <input
+                    type="range"
+                    min={4}
+                    max={96}
+                    value={lensPercent}
+                    aria-label="Slide X-Ray Clause Lens"
+                    onChange={(e) => setLensPercent(Number(e.target.value))}
+                    className="h-1 w-24 cursor-pointer accent-indigo-600 sm:w-32"
+                  />
+                  <span className="text-[11px] text-zinc-400">
+                    Fictional sample preview · Drag lens
+                  </span>
+                </div>
+
+                <button
+                  type="button"
+                  disabled={isBusy}
+                  onClick={() => onRunQuickDemo?.(demo.id)}
+                  className="inline-flex items-center gap-1 text-xs font-medium text-indigo-600 hover:text-indigo-700 disabled:opacity-50 dark:text-indigo-400 dark:hover:text-indigo-300"
+                >
+                  Analyze full {demo.tab.toLowerCase()}
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </button>
+              </div>
             </div>
           </motion.div>
         </div>
